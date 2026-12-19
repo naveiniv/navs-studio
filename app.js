@@ -190,3 +190,65 @@ useIdeaBtn.addEventListener("click", () => {
   generatedIdea.textContent = "";
   useIdeaBtn.hidden = true;
 });
+
+// ---------- Reply-to-comment ideas ----------
+
+// Same pattern as ideas: load from storage, save to storage, draw the list
+let comments = JSON.parse(localStorage.getItem("comments")) || [];
+
+const commentForm = document.getElementById("comment-form");
+const commentInput = document.getElementById("comment-input");
+const commentVideo = document.getElementById("comment-video");
+const commentList = document.getElementById("comment-list");
+
+function saveComments() {
+  localStorage.setItem("comments", JSON.stringify(comments));
+}
+
+function renderComments() {
+  commentList.innerHTML = "";
+
+  comments.forEach((comment) => {
+    const li = document.createElement("li");
+    li.className = "comment";
+
+    const text = document.createElement("p");
+    text.className = "comment-text";
+    text.textContent = "💬 \"" + comment.text + "\"";
+
+    // Only show "from: ..." if you typed which video it came from
+    const video = document.createElement("span");
+    video.className = "comment-video";
+    video.textContent = comment.video ? "from: " + comment.video : "";
+
+    // Turn the comment into a new idea on the board, then remove it from this list
+    const makeIdeaBtn = makeButton("Make it a video idea", () => {
+      ideas.unshift({ text: "Reply to comment: \"" + comment.text + "\"", platform: "Both", stage: "Idea" });
+      saveIdeas();
+      renderIdeas();
+      comments = comments.filter((other) => other !== comment);
+      saveComments();
+      renderComments();
+    });
+
+    const deleteBtn = makeButton("Delete", () => {
+      comments = comments.filter((other) => other !== comment);
+      saveComments();
+      renderComments();
+    });
+
+    li.append(text, video, makeIdeaBtn, deleteBtn);
+    commentList.appendChild(li);
+  });
+}
+
+commentForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  comments.unshift({ text: commentInput.value.trim(), video: commentVideo.value.trim() });
+  saveComments();
+  renderComments();
+  commentInput.value = "";
+  commentVideo.value = "";
+});
+
+renderComments();

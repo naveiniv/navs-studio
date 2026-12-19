@@ -45,6 +45,15 @@
       <!-- JavaScript draws the idea board here: one column per stage -->
       <div id="board"></div>
       <p id="empty-message">No ideas yet. Add your first one above!</p>
+
+      <!-- Reply-to-comment ideas: save comments that would make a good reply video -->
+      <h2>Comment ideas</h2>
+      <form id="comment-form">
+        <input id="comment-input" type="text" placeholder="Paste a comment from one of your videos..." required>
+        <input id="comment-video" type="text" placeholder="Which video? (optional)">
+        <button type="submit">Save comment</button>
+      </form>
+      <ul id="comment-list"></ul>
     </section>
     <section id="calendar" class="panel">
       <h2>Content calendar</h2>

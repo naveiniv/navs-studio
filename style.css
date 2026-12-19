@@ -40,3 +40,12 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 .idea-text { margin: 8px 0; }
 .card-buttons { display: flex; gap: 4px; flex-wrap: wrap; }
 .card-buttons button { padding: 4px 8px; font-size: 12px; }
+
+/* ---------- Comment ideas ---------- */
+#comment-form { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+#comment-form input { flex: 1; min-width: 200px; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #1c1c1e; color: #fff; }
+#comment-list { list-style: none; padding: 0; }
+.comment { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin-bottom: 8px; background: #1c1c1e; border-left: 4px solid #25f4ee; border-radius: 8px; }
+.comment-text { flex: 1; margin: 0; }
+.comment-video { font-size: 12px; color: #aaa; }
+.comment button { padding: 6px 12px; font-size: 12px; }

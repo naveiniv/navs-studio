@@ -311,3 +311,71 @@ document.getElementById("script-close").addEventListener("click", () => {
   scriptEditor.hidden = true;
   currentIdea = null;
 });
+
+// ---------- Hook bank ----------
+
+// Start with a few example hooks the very first time (when nothing is saved yet)
+const exampleHooks = [
+  { text: "Nobody talks about this, but...", style: "Shock" },
+  { text: "Would you rather...?", style: "Question" },
+  { text: "Here's how I went from 0 to...", style: "Story" },
+  { text: "Stop doing this if you want to...", style: "Tip" },
+  { text: "POV: it's your first day at the gym", style: "POV" },
+];
+let hooks = JSON.parse(localStorage.getItem("hooks")) || exampleHooks;
+
+const hookForm = document.getElementById("hook-form");
+const hookInput = document.getElementById("hook-input");
+const hookStyle = document.getElementById("hook-style");
+const hookList = document.getElementById("hook-list");
+
+function saveHooks() {
+  localStorage.setItem("hooks", JSON.stringify(hooks));
+}
+
+function renderHooks() {
+  hookList.innerHTML = "";
+
+  hooks.forEach((hook) => {
+    const li = document.createElement("li");
+    li.className = "hook";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = hook.style;
+
+    const text = document.createElement("p");
+    text.className = "hook-text";
+    text.textContent = hook.text;
+
+    // Use: put this hook into the script that's open right now
+    const useBtn = makeButton("Use", () => {
+      if (currentIdea === null) {
+        alert("Open a script first: click \"Script\" on an idea card.");
+        return;
+      }
+      scriptHook.value = hook.text;
+      updateStats();
+      scriptHook.focus();
+    });
+
+    const deleteBtn = makeButton("Delete", () => {
+      hooks = hooks.filter((other) => other !== hook);
+      saveHooks();
+      renderHooks();
+    });
+
+    li.append(tag, text, useBtn, deleteBtn);
+    hookList.appendChild(li);
+  });
+}
+
+hookForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  hooks.unshift({ text: hookInput.value.trim(), style: hookStyle.value });
+  saveHooks();
+  renderHooks();
+  hookInput.value = "";
+});
+
+renderHooks();

@@ -58,3 +58,13 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 #script-stats { color: #25f4ee; font-size: 14px; }
 #script-close { background: #333; }
 #script-editor[hidden] { display: none; }
+
+/* ---------- Hook bank ---------- */
+#hook-form { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+#hook-form input, #hook-form select { padding: 10px; border-radius: 8px; border: 1px solid #444; background: #1c1c1e; color: #fff; }
+#hook-form input { flex: 1; min-width: 200px; }
+.hint { font-size: 13px; color: #888; margin: 0 0 12px; }
+#hook-list { list-style: none; padding: 0; }
+.hook { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin-bottom: 8px; background: #1c1c1e; border-left: 4px solid #ff2d55; border-radius: 8px; }
+.hook-text { flex: 1; margin: 0; }
+.hook button { padding: 6px 12px; font-size: 12px; }

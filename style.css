@@ -28,3 +28,8 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 .tag.TikTok { background: #25f4ee; color: #000; }
 .tag.Instagram { background: #c13584; }
 .tag.Both { background: #6f42c1; }
+
+/* ---------- Idea generator ---------- */
+#generator { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin-bottom: 16px; border: 1px dashed #444; border-radius: 10px; }
+#generate-btn { background: #6f42c1; }
+#generated-idea { flex: 1; margin: 0; font-style: italic; }

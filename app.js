@@ -96,3 +96,45 @@ ideaForm.addEventListener("submit", (event) => {
 
 // Draw the ideas once when the page first loads
 renderIdeas();
+
+// ---------- Idea generator ----------
+
+// A list of prompts. Add your own any time!
+const prompts = [
+  "Day in my life as a student who also goes to the gym",
+  "3 study tips that actually work",
+  "What I eat in a day (gym edition)",
+  "Get ready with me for a school day",
+  "My gym routine in 30 seconds",
+  "Things I wish I knew before starting the gym",
+  "How I balance school, the gym and content",
+  "Rate my study setup",
+  "POV: you finally hit a new PR",
+  "My weekly reset routine",
+  "Answering your most asked questions",
+  "A week of outfits",
+  "Before and after: my progress so far",
+  "Study with me (1 hour timelapse)",
+  "My 2027 goals and how I'll track them",
+  "Trying a viral trend for the first time",
+];
+
+const generateBtn = document.getElementById("generate-btn");
+const generatedIdea = document.getElementById("generated-idea");
+const useIdeaBtn = document.getElementById("use-idea-btn");
+
+// Pick a random prompt and show it
+generateBtn.addEventListener("click", () => {
+  const randomIndex = Math.floor(Math.random() * prompts.length);
+  generatedIdea.textContent = prompts[randomIndex];
+  useIdeaBtn.hidden = false; // show the "Add to inbox" button
+});
+
+// Put the shown prompt into the inbox
+useIdeaBtn.addEventListener("click", () => {
+  ideas.unshift({ text: generatedIdea.textContent, platform: "Both" });
+  saveIdeas();
+  renderIdeas();
+  generatedIdea.textContent = "";
+  useIdeaBtn.hidden = true;
+});

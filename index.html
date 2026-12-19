@@ -46,6 +46,20 @@
       <div id="board"></div>
       <p id="empty-message">No ideas yet. Add your first one above!</p>
 
+      <!-- Script writer: opens when you click "Script" on an idea card -->
+      <div id="script-editor" hidden>
+        <h2 id="script-title">Script</h2>
+        <label>Hook (the first 3 seconds)</label>
+        <textarea id="script-hook" rows="2" placeholder="Grab attention fast..."></textarea>
+        <label>Main points</label>
+        <textarea id="script-body" rows="6" placeholder="What happens in the video, step by step..."></textarea>
+        <label>Call to action</label>
+        <textarea id="script-cta" rows="2" placeholder="Follow for part 2! / Comment your favourite..."></textarea>
+        <p id="script-stats">0 words · about 0 seconds</p>
+        <button id="script-save" type="button">Save script</button>
+        <button id="script-close" type="button">Close</button>
+      </div>
+
       <!-- Reply-to-comment ideas: save comments that would make a good reply video -->
       <h2>Comment ideas</h2>
       <form id="comment-form">

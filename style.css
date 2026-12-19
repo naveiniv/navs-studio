@@ -49,3 +49,12 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 .comment-text { flex: 1; margin: 0; }
 .comment-video { font-size: 12px; color: #aaa; }
 .comment button { padding: 6px 12px; font-size: 12px; }
+
+/* ---------- Script writer ---------- */
+#script-editor { margin: 20px 0; padding: 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; }
+#script-editor h2 { margin-top: 0; }
+#script-editor label { display: block; margin: 12px 0 4px; font-size: 13px; color: #aaa; }
+#script-editor textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #111; color: #fff; font: inherit; }
+#script-stats { color: #25f4ee; font-size: 14px; }
+#script-close { background: #333; }
+#script-editor[hidden] { display: none; }

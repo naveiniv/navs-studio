@@ -109,6 +109,9 @@ function makeCard(idea, stageNumber) {
   });
   buttons.appendChild(editBtn);
 
+  // Script: opens the script writer for this idea (✍️ shows if it already has one)
+  buttons.appendChild(makeButton(idea.script ? "Script ✍️" : "Script", () => openScript(idea)));
+
   // Delete: keep every idea except this one
   buttons.appendChild(makeButton("Delete", () => {
     ideas = ideas.filter((other) => other !== idea);
@@ -252,3 +255,59 @@ commentForm.addEventListener("submit", (event) => {
 });
 
 renderComments();
+
+// ---------- Script writer ----------
+
+const scriptEditor = document.getElementById("script-editor");
+const scriptTitle = document.getElementById("script-title");
+const scriptHook = document.getElementById("script-hook");
+const scriptBody = document.getElementById("script-body");
+const scriptCta = document.getElementById("script-cta");
+const scriptStats = document.getElementById("script-stats");
+
+// Remembers which idea's script is open right now
+let currentIdea = null;
+
+// Open the editor and fill the boxes with this idea's saved script (if any)
+function openScript(idea) {
+  currentIdea = idea;
+  const script = idea.script || { hook: "", body: "", cta: "" };
+  scriptTitle.textContent = "Script: " + idea.text;
+  scriptHook.value = script.hook;
+  scriptBody.value = script.body;
+  scriptCta.value = script.cta;
+  updateStats();
+  scriptEditor.hidden = false;
+  scriptEditor.scrollIntoView({ behavior: "smooth" });
+}
+
+// Count the words and estimate how long the video will be.
+// People speak about 150 words a minute, which is 2.5 words a second.
+function updateStats() {
+  const allText = scriptHook.value + " " + scriptBody.value + " " + scriptCta.value;
+  const words = allText.split(/\s+/).filter((word) => word !== "").length;
+  const seconds = Math.round(words / 2.5);
+  scriptStats.textContent = words + " words · about " + seconds + " seconds";
+}
+
+// Update the count every time you type in any of the 3 boxes
+[scriptHook, scriptBody, scriptCta].forEach((box) => {
+  box.addEventListener("input", updateStats);
+});
+
+// Save the script onto the idea, then redraw the board
+document.getElementById("script-save").addEventListener("click", () => {
+  currentIdea.script = {
+    hook: scriptHook.value,
+    body: scriptBody.value,
+    cta: scriptCta.value,
+  };
+  saveIdeas();
+  renderIdeas();
+  scriptStats.textContent += " · Saved ✓";
+});
+
+document.getElementById("script-close").addEventListener("click", () => {
+  scriptEditor.hidden = true;
+  currentIdea = null;
+});

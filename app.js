@@ -20,11 +20,19 @@ tabs.forEach((tab) => {
 // 1. Load saved ideas from the browser's storage (or start with an empty list)
 let ideas = JSON.parse(localStorage.getItem("ideas")) || [];
 
+// The columns of the idea board, in order
+const stages = ["Idea", "Scripting", "Filming", "Editing", "Posted"];
+
+// Ideas saved before the board existed have no stage yet, so put them in "Idea"
+ideas.forEach((idea) => {
+  if (!idea.stage) idea.stage = "Idea";
+});
+
 // Grab the parts of the page we need
 const ideaForm = document.getElementById("idea-form");
 const ideaInput = document.getElementById("idea-input");
 const ideaPlatform = document.getElementById("idea-platform");
-const ideaList = document.getElementById("idea-list");
+const board = document.getElementById("board");
 const emptyMessage = document.getElementById("empty-message");
 
 // 2. Save the ideas list into the browser's storage
@@ -32,63 +40,107 @@ function saveIdeas() {
   localStorage.setItem("ideas", JSON.stringify(ideas));
 }
 
-// 3. Draw every idea on the page
+// 3. Draw the board: one column per stage, each idea in its column
 function renderIdeas() {
-  ideaList.innerHTML = ""; // clear the old list first
+  board.innerHTML = ""; // clear the old board first
   emptyMessage.style.display = ideas.length === 0 ? "block" : "none";
 
-  ideas.forEach((idea, index) => {
-    const li = document.createElement("li");
-    li.className = "idea";
+  stages.forEach((stage, stageNumber) => {
+    // Make the column and its heading
+    const column = document.createElement("div");
+    column.className = "column";
+    const ideasHere = ideas.filter((idea) => idea.stage === stage);
+    const heading = document.createElement("h3");
+    heading.textContent = stage + " (" + ideasHere.length + ")";
+    column.appendChild(heading);
 
-    // The platform label
-    const tag = document.createElement("span");
-    tag.className = "tag " + idea.platform;
-    tag.textContent = idea.platform === "Both" ? "TikTok + IG" : idea.platform;
-
-    // The idea text
-    const text = document.createElement("span");
-    text.className = "idea-text";
-    text.textContent = idea.text;
-
-    // Edit button: first click turns the text into a box you can type in,
-    // second click (now "Save") stores the new text
-    const editBtn = document.createElement("button");
-    editBtn.textContent = "Edit";
-    const box = document.createElement("input");
-    editBtn.addEventListener("click", () => {
-      if (editBtn.textContent === "Edit") {
-        box.value = idea.text;
-        li.replaceChild(box, text);
-        box.focus();
-        editBtn.textContent = "Save";
-      } else {
-        if (box.value.trim() !== "") {
-          ideas[index].text = box.value.trim();
-          saveIdeas();
-        }
-        renderIdeas();
-      }
+    // Add a card for every idea in this stage
+    ideasHere.forEach((idea) => {
+      column.appendChild(makeCard(idea, stageNumber));
     });
 
-    // Delete button: removes this idea from the list
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "Delete";
-    deleteBtn.addEventListener("click", () => {
-      ideas.splice(index, 1); // remove 1 item at this position
+    board.appendChild(column);
+  });
+}
+
+// Build one idea card with its buttons
+function makeCard(idea, stageNumber) {
+  const card = document.createElement("div");
+  card.className = "idea";
+
+  // The platform label
+  const tag = document.createElement("span");
+  tag.className = "tag " + idea.platform;
+  tag.textContent = idea.platform === "Both" ? "TikTok + IG" : idea.platform;
+
+  // The idea text
+  const text = document.createElement("p");
+  text.className = "idea-text";
+  text.textContent = idea.text;
+
+  // A row for the buttons
+  const buttons = document.createElement("div");
+  buttons.className = "card-buttons";
+
+  // ← moves the idea back one stage (not shown in the first column)
+  if (stageNumber > 0) {
+    buttons.appendChild(makeButton("←", () => {
+      idea.stage = stages[stageNumber - 1];
       saveIdeas();
       renderIdeas();
-    });
+    }));
+  }
 
-    li.append(tag, text, editBtn, deleteBtn);
-    ideaList.appendChild(li);
+  // Edit: first click turns the text into a box, second click ("Save") stores it
+  const box = document.createElement("input");
+  const editBtn = makeButton("Edit", () => {
+    if (editBtn.textContent === "Edit") {
+      box.value = idea.text;
+      card.replaceChild(box, text);
+      box.focus();
+      editBtn.textContent = "Save";
+    } else {
+      if (box.value.trim() !== "") {
+        idea.text = box.value.trim();
+        saveIdeas();
+      }
+      renderIdeas();
+    }
   });
+  buttons.appendChild(editBtn);
+
+  // Delete: keep every idea except this one
+  buttons.appendChild(makeButton("Delete", () => {
+    ideas = ideas.filter((other) => other !== idea);
+    saveIdeas();
+    renderIdeas();
+  }));
+
+  // → moves the idea forward one stage (not shown in the last column)
+  if (stageNumber < stages.length - 1) {
+    buttons.appendChild(makeButton("→", () => {
+      idea.stage = stages[stageNumber + 1];
+      saveIdeas();
+      renderIdeas();
+    }));
+  }
+
+  card.append(tag, text, buttons);
+  return card;
+}
+
+// Small helper so we don't repeat the same 3 lines for every button
+function makeButton(label, onClick) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
 }
 
 // 4. When the form is submitted, add a new idea
 ideaForm.addEventListener("submit", (event) => {
   event.preventDefault(); // stop the page from reloading
-  ideas.unshift({ text: ideaInput.value.trim(), platform: ideaPlatform.value }); // newest first
+  ideas.unshift({ text: ideaInput.value.trim(), platform: ideaPlatform.value, stage: "Idea" }); // newest first
   saveIdeas();
   renderIdeas();
   ideaInput.value = ""; // empty the box for the next idea
@@ -132,7 +184,7 @@ generateBtn.addEventListener("click", () => {
 
 // Put the shown prompt into the inbox
 useIdeaBtn.addEventListener("click", () => {
-  ideas.unshift({ text: generatedIdea.textContent, platform: "Both" });
+  ideas.unshift({ text: generatedIdea.textContent, platform: "Both", stage: "Idea" });
   saveIdeas();
   renderIdeas();
   generatedIdea.textContent = "";

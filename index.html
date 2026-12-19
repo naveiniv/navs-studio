@@ -23,7 +23,21 @@
     <!-- One section per tab. Its id matches the button's data-tab. -->
     <section id="ideas" class="panel active">
       <h2>Idea studio</h2>
-      <p>Your video ideas and scripts will live here.</p>
+
+      <!-- The form for adding a new idea -->
+      <form id="idea-form">
+        <input id="idea-input" type="text" placeholder="New video idea..." required>
+        <select id="idea-platform">
+          <option value="Both">TikTok + Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="Instagram">Instagram</option>
+        </select>
+        <button type="submit">Add idea</button>
+      </form>
+
+      <!-- JavaScript fills this list with your ideas -->
+      <ul id="idea-list"></ul>
+      <p id="empty-message">No ideas yet. Add your first one above!</p>
     </section>
     <section id="calendar" class="panel">
       <h2>Content calendar</h2>

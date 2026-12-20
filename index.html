@@ -22,72 +22,89 @@
   <main>
     <!-- One section per tab. Its id matches the button's data-tab. -->
     <section id="ideas" class="panel active">
-      <h2>Idea studio</h2>
+      <!-- BOARD VIEW: add ideas and organize them -->
+      <div id="board-view">
+        <h2>Idea studio</h2>
+        <form id="idea-form">
+          <input id="idea-input" type="text" placeholder="New video idea..." required>
+          <select id="idea-platform">
+            <option value="Both">TikTok + Instagram</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Instagram">Instagram</option>
+          </select>
+          <button type="submit">Add idea</button>
+        </form>
+        <p class="hint">Click any idea to open its script.</p>
 
-      <!-- The form for adding a new idea -->
-      <form id="idea-form">
-        <input id="idea-input" type="text" placeholder="New video idea..." required>
-        <select id="idea-platform">
-          <option value="Both">TikTok + Instagram</option>
-          <option value="TikTok">TikTok</option>
-          <option value="Instagram">Instagram</option>
-        </select>
-        <button type="submit">Add idea</button>
-      </form>
-
-      <!-- Idea generator: shows a random prompt when you're stuck -->
-      <div id="generator">
-        <button id="generate-btn" type="button">🎲 Give me an idea</button>
-        <p id="generated-idea"></p>
-        <button id="use-idea-btn" type="button" hidden>Add to inbox</button>
+        <!-- JavaScript draws the idea board here: one column per stage -->
+        <div id="board"></div>
+        <p id="empty-message">No ideas yet. Add your first one above!</p>
       </div>
 
-      <!-- JavaScript draws the idea board here: one column per stage -->
-      <div id="board"></div>
-      <p id="empty-message">No ideas yet. Add your first one above!</p>
-
-      <!-- Script writer: opens when you click "Script" on an idea card -->
+      <!-- SCRIPT PAGE: opens when you click an idea, and replaces the board -->
       <div id="script-editor" hidden>
-        <h2 id="script-title">Script</h2>
+        <button id="script-close" type="button">← Back to board</button>
+
+        <input id="script-title" type="text" placeholder="Idea title">
+        <div id="script-details">
+          <select id="script-platform">
+            <option value="Both">TikTok + Instagram</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Instagram">Instagram</option>
+          </select>
+          <select id="script-stage"></select>
+          <input id="script-date" type="date" title="Posting day">
+        </div>
+
         <label>Hook (the first 3 seconds)</label>
         <textarea id="script-hook" rows="2" placeholder="Grab attention fast..."></textarea>
         <label>Main points</label>
-        <textarea id="script-body" rows="6" placeholder="What happens in the video, step by step..."></textarea>
+        <textarea id="script-body" rows="10" placeholder="What happens in the video, step by step..."></textarea>
         <label>Call to action</label>
         <textarea id="script-cta" rows="2" placeholder="Follow for part 2! / Comment your favourite..."></textarea>
+
         <p id="script-stats">0 words · about 0 seconds</p>
-        <button id="script-save" type="button">Save script</button>
-        <button id="script-close" type="button">Close</button>
+        <button id="script-delete" type="button">Delete idea</button>
       </div>
 
-      <!-- Reply-to-comment ideas: save comments that would make a good reply video -->
-      <h2>Comment ideas</h2>
-      <form id="comment-form">
-        <input id="comment-input" type="text" placeholder="Paste a comment from one of your videos..." required>
-        <input id="comment-video" type="text" placeholder="Which video? (optional)">
-        <button type="submit">Save comment</button>
-      </form>
-      <ul id="comment-list"></ul>
+      <!-- TOOLS: <details> is a built-in HTML element you can open and close -->
+      <details id="tools">
+        <summary>🧰 Tools: idea generator, hook bank, comment ideas</summary>
 
-      <!-- Hook bank: save opening lines that grab attention -->
-      <h2>Hook bank</h2>
-      <form id="hook-form">
-        <input id="hook-input" type="text" placeholder="A hook that grabbed your attention..." required>
-        <select id="hook-style">
-          <option>Question</option>
-          <option>Shock</option>
-          <option>Story</option>
-          <option>Tip</option>
-          <option>POV</option>
-        </select>
-        <button type="submit">Save hook</button>
-      </form>
-      <p class="hint">Tip: open a script, then click "Use" on a hook to drop it in.</p>
-      <ul id="hook-list"></ul>
+        <h3>Idea generator</h3>
+        <div id="generator">
+          <button id="generate-btn" type="button">🎲 Give me an idea</button>
+          <p id="generated-idea"></p>
+          <button id="use-idea-btn" type="button" hidden>Add to board</button>
+        </div>
+
+        <h3>Hook bank</h3>
+        <form id="hook-form">
+          <input id="hook-input" type="text" placeholder="A hook that grabbed your attention..." required>
+          <select id="hook-style">
+            <option>Question</option>
+            <option>Shock</option>
+            <option>Story</option>
+            <option>Tip</option>
+            <option>POV</option>
+          </select>
+          <button type="submit">Save hook</button>
+        </form>
+        <p class="hint">Tip: open a script, then click "Use" on a hook to drop it in.</p>
+        <ul id="hook-list"></ul>
+
+        <h3>Comment ideas</h3>
+        <form id="comment-form">
+          <input id="comment-input" type="text" placeholder="Paste a comment from one of your videos..." required>
+          <input id="comment-video" type="text" placeholder="Which video? (optional)">
+          <button type="submit">Save comment</button>
+        </form>
+        <ul id="comment-list"></ul>
+      </details>
     </section>
     <section id="calendar" class="panel">
       <h2>Content calendar</h2>
-      <p class="hint">Click 📅 on an idea card to give it a posting day.</p>
+      <p class="hint">Open an idea and pick a posting day to see it here.</p>
 
       <!-- Month switcher -->
       <div id="month-bar">

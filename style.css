@@ -51,7 +51,7 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 .comment button { padding: 6px 12px; font-size: 12px; }
 
 /* ---------- Script writer ---------- */
-#script-editor { margin: 20px 0; padding: 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; }
+#script-editor { margin: 0 0 20px; padding: 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 12px; }
 #script-editor h2 { margin-top: 0; }
 #script-editor label { display: block; margin: 12px 0 4px; font-size: 13px; color: #aaa; }
 #script-editor textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #111; color: #fff; font: inherit; }
@@ -85,3 +85,16 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 .chip.TikTok { background: #25f4ee; color: #000; }
 .chip.Instagram { background: #c13584; }
 .chip.Both { background: #6f42c1; }
+
+/* ---------- Ideas redesign ---------- */
+#board-view[hidden] { display: none; }
+.idea { cursor: pointer; transition: border-color 0.15s; }
+.idea:hover { border-color: #ff2d55; }
+#script-close { background: #333; margin-bottom: 16px; }
+#script-title { width: 100%; box-sizing: border-box; font-size: 24px; font-weight: bold; padding: 8px 0; border: none; border-bottom: 1px solid #333; background: transparent; color: #fff; }
+#script-details { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+#script-details select, #script-details input { padding: 8px; border-radius: 8px; border: 1px solid #444; background: #111; color: #fff; }
+#script-delete { background: #333; color: #ff6b81; }
+#tools { margin-top: 24px; padding: 12px 16px; background: #1a1a1a; border-radius: 12px; }
+#tools summary { cursor: pointer; font-weight: bold; }
+#tools h3 { margin-top: 20px; }

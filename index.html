@@ -61,18 +61,18 @@
           </div>
         </div>
 
-        <!-- JavaScript draws the idea board here: one column per stage -->
+        <!-- JavaScript draws your idea cards here, newest first -->
         <div id="board"></div>
+        <p id="empty-message" class="hint">No ideas yet. Click "+ New idea" to write your first one.</p>
       </div>
 
       <!-- SCRIPT PAGE: opens when you click an idea, and replaces the board -->
       <div id="script-editor" hidden>
         <div class="cover-band" id="cover-band">
-          <button id="script-close" class="crumb" type="button">← Ideas <span id="crumb-stage"></span></button>
+          <button id="script-close" class="crumb" type="button">← All ideas</button>
           <div class="band-right">
             <span id="saved-label">Saved</span>
             <button id="change-cover" class="pill-btn light" type="button">Change cover</button>
-            <button id="next-stage" class="dark-btn" type="button">Move on →</button>
           </div>
         </div>
 
@@ -88,7 +88,8 @@
                 <option value="TikTok">TikTok</option>
                 <option value="Instagram">Instagram</option>
               </select>
-              <select id="script-stage" class="chip-select"></select>
+              <!-- Tick this once the video is up -->
+              <label class="chip posted-check"><input id="script-posted" type="checkbox"> Posted</label>
               <span class="chip static" id="stat-words">0 words</span>
               <span class="chip static" id="stat-seconds">about 0 sec</span>
             </div>

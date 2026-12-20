@@ -63,92 +63,55 @@ function renderIdeas() {
   });
 }
 
-// Build one idea card with its buttons
+// Build one idea card. Clicking the card opens its script page.
 function makeCard(idea, stageNumber) {
   const card = document.createElement("div");
   card.className = "idea";
+  card.addEventListener("click", () => openScript(idea));
 
   // The platform label
   const tag = document.createElement("span");
   tag.className = "tag " + idea.platform;
   tag.textContent = idea.platform === "Both" ? "TikTok + IG" : idea.platform;
 
-  // The idea text
+  // The idea title
   const text = document.createElement("p");
   text.className = "idea-text";
   text.textContent = idea.text;
 
-  // A row for the buttons
+  // A small status line: is the script written? is there a posting day?
+  const status = document.createElement("p");
+  status.className = "idea-date";
+  status.textContent = (hasScript(idea) ? "✍️ Script written" : "No script yet") +
+    (idea.date ? " · 📅 " + idea.date : "");
+
+  // ← and → move the idea between columns
   const buttons = document.createElement("div");
   buttons.className = "card-buttons";
-
-  // ← moves the idea back one stage (not shown in the first column)
   if (stageNumber > 0) {
-    buttons.appendChild(makeButton("←", () => {
+    buttons.appendChild(makeButton("←", (event) => {
+      event.stopPropagation(); // don't ALSO count as a click on the card
       idea.stage = stages[stageNumber - 1];
       saveIdeas();
       renderIdeas();
     }));
   }
-
-  // Edit: first click turns the text into a box, second click ("Save") stores it
-  const box = document.createElement("input");
-  const editBtn = makeButton("Edit", () => {
-    if (editBtn.textContent === "Edit") {
-      box.value = idea.text;
-      card.replaceChild(box, text);
-      box.focus();
-      editBtn.textContent = "Save";
-    } else {
-      if (box.value.trim() !== "") {
-        idea.text = box.value.trim();
-        saveIdeas();
-      }
-      renderIdeas();
-    }
-  });
-  buttons.appendChild(editBtn);
-
-  // Script: opens the script writer for this idea (✍️ shows if it already has one)
-  buttons.appendChild(makeButton(idea.script ? "Script ✍️" : "Script", () => openScript(idea)));
-
-  // Delete: keep every idea except this one
-  buttons.appendChild(makeButton("Delete", () => {
-    ideas = ideas.filter((other) => other !== idea);
-    saveIdeas();
-    renderIdeas();
-  }));
-
-  // → moves the idea forward one stage (not shown in the last column)
   if (stageNumber < stages.length - 1) {
-    buttons.appendChild(makeButton("→", () => {
+    buttons.appendChild(makeButton("→", (event) => {
+      event.stopPropagation();
       idea.stage = stages[stageNumber + 1];
       saveIdeas();
       renderIdeas();
     }));
   }
 
-  // 📅: pick a posting day for this idea
-  const datePicker = document.createElement("input");
-  datePicker.type = "date";
-  datePicker.value = idea.date || "";
-  datePicker.hidden = true;
-  datePicker.addEventListener("change", () => {
-    idea.date = datePicker.value; // saved as text like "2027-01-05"
-    saveIdeas();
-    renderIdeas();
-  });
-  buttons.appendChild(makeButton("📅", () => {
-    datePicker.hidden = !datePicker.hidden; // show or hide the picker
-  }));
-
-  // Show the posting day on the card if it has one
-  const dateLabel = document.createElement("p");
-  dateLabel.className = "idea-date";
-  dateLabel.textContent = idea.date ? "📅 " + idea.date : "";
-
-  card.append(tag, text, dateLabel, buttons, datePicker);
+  card.append(tag, text, status, buttons);
   return card;
+}
+
+// True if any part of the script has been written
+function hasScript(idea) {
+  return Boolean(idea.script && (idea.script.hook || idea.script.body || idea.script.cta));
 }
 
 // Small helper so we don't repeat the same 3 lines for every button
@@ -275,29 +238,52 @@ commentForm.addEventListener("submit", (event) => {
 
 renderComments();
 
-// ---------- Script writer ----------
+// ---------- Script page ----------
 
+const boardView = document.getElementById("board-view");
 const scriptEditor = document.getElementById("script-editor");
 const scriptTitle = document.getElementById("script-title");
+const scriptPlatform = document.getElementById("script-platform");
+const scriptStage = document.getElementById("script-stage");
+const scriptDate = document.getElementById("script-date");
 const scriptHook = document.getElementById("script-hook");
 const scriptBody = document.getElementById("script-body");
 const scriptCta = document.getElementById("script-cta");
 const scriptStats = document.getElementById("script-stats");
 
-// Remembers which idea's script is open right now
+// Fill the stage dropdown with the board's columns
+stages.forEach((stage) => {
+  const option = document.createElement("option");
+  option.textContent = stage;
+  scriptStage.appendChild(option);
+});
+
+// Remembers which idea is open right now (null means none)
 let currentIdea = null;
 
-// Open the editor and fill the boxes with this idea's saved script (if any)
+// Swap the board for the script page and fill in this idea's details
 function openScript(idea) {
   currentIdea = idea;
   const script = idea.script || { hook: "", body: "", cta: "" };
-  scriptTitle.textContent = "Script: " + idea.text;
+  scriptTitle.value = idea.text;
+  scriptPlatform.value = idea.platform;
+  scriptStage.value = idea.stage;
+  scriptDate.value = idea.date || "";
   scriptHook.value = script.hook;
   scriptBody.value = script.body;
   scriptCta.value = script.cta;
   updateStats();
+  boardView.hidden = true;
   scriptEditor.hidden = false;
-  scriptEditor.scrollIntoView({ behavior: "smooth" });
+  window.scrollTo(0, 0);
+}
+
+// Go back to the board
+function closeScript() {
+  currentIdea = null;
+  scriptEditor.hidden = true;
+  boardView.hidden = false;
+  renderIdeas();
 }
 
 // Count the words and estimate how long the video will be.
@@ -306,29 +292,33 @@ function updateStats() {
   const allText = scriptHook.value + " " + scriptBody.value + " " + scriptCta.value;
   const words = allText.split(/\s+/).filter((word) => word !== "").length;
   const seconds = Math.round(words / 2.5);
-  scriptStats.textContent = words + " words · about " + seconds + " seconds";
+  scriptStats.textContent = words + " words · about " + seconds + " seconds · Saved ✓";
 }
 
-// Update the count every time you type in any of the 3 boxes
-[scriptHook, scriptBody, scriptCta].forEach((box) => {
-  box.addEventListener("input", updateStats);
-});
-
-// Save the script onto the idea, then redraw the board
-document.getElementById("script-save").addEventListener("click", () => {
-  currentIdea.script = {
-    hook: scriptHook.value,
-    body: scriptBody.value,
-    cta: scriptCta.value,
-  };
+// AUTOSAVE: copy everything from the page onto the idea and save it.
+// This runs on every keystroke, so there's no Save button to forget.
+function saveScript() {
+  if (currentIdea === null) return;
+  currentIdea.text = scriptTitle.value.trim() || "Untitled idea";
+  currentIdea.platform = scriptPlatform.value;
+  currentIdea.stage = scriptStage.value;
+  currentIdea.date = scriptDate.value;
+  currentIdea.script = { hook: scriptHook.value, body: scriptBody.value, cta: scriptCta.value };
   saveIdeas();
-  renderIdeas();
-  scriptStats.textContent += " · Saved ✓";
-});
+  updateStats();
+}
 
-document.getElementById("script-close").addEventListener("click", () => {
-  scriptEditor.hidden = true;
-  currentIdea = null;
+// "input" fires on every keystroke; "change" fires when a dropdown or date changes
+[scriptTitle, scriptHook, scriptBody, scriptCta].forEach((box) => box.addEventListener("input", saveScript));
+[scriptPlatform, scriptStage, scriptDate].forEach((box) => box.addEventListener("change", saveScript));
+
+document.getElementById("script-close").addEventListener("click", closeScript);
+
+document.getElementById("script-delete").addEventListener("click", () => {
+  if (!confirm("Delete this idea and its script?")) return;
+  ideas = ideas.filter((other) => other !== currentIdea);
+  saveIdeas();
+  closeScript();
 });
 
 // ---------- Hook bank ----------
@@ -370,11 +360,11 @@ function renderHooks() {
     // Use: put this hook into the script that's open right now
     const useBtn = makeButton("Use", () => {
       if (currentIdea === null) {
-        alert("Open a script first: click \"Script\" on an idea card.");
+        alert("Open an idea first, then click Use.");
         return;
       }
       scriptHook.value = hook.text;
-      updateStats();
+      saveScript(); // setting .value in code doesn't fire "input", so save by hand
       scriptHook.focus();
     });
 

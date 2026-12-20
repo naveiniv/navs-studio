@@ -87,7 +87,17 @@
     </section>
     <section id="calendar" class="panel">
       <h2>Content calendar</h2>
-      <p>Plan what you post each day.</p>
+      <p class="hint">Click 📅 on an idea card to give it a posting day.</p>
+
+      <!-- Month switcher -->
+      <div id="month-bar">
+        <button id="prev-month" type="button">←</button>
+        <h3 id="month-label"></h3>
+        <button id="next-month" type="button">→</button>
+      </div>
+
+      <!-- JavaScript draws the days of the month in here -->
+      <div id="calendar-grid"></div>
     </section>
     <section id="growth" class="panel">
       <h2>Growth dashboard</h2>

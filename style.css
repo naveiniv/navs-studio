@@ -136,3 +136,77 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .tool-list small { font-size: 12px; color: var(--meadow); }
 .tool-list button { border: 1px solid var(--fog); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
 .tool-list .tag { background: var(--berry); }
+
+/* ---------- Cork board ---------- */
+.notes-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 16px; }
+.board-actions { display: flex; gap: 10px; }
+.board-actions label { cursor: pointer; }
+.section-title { font-size: 26px; font-weight: 400; color: var(--sidebar); }
+.ideas-title { margin: 40px 0 16px; }
+
+/* The cork: a warm brown base, plus lots of tiny dark and light speckles from repeating gradients */
+#corkboard {
+  position: relative; height: 560px; border-radius: 18px; overflow: hidden;
+  background-color: #C69C72;
+  background-image:
+    radial-gradient(rgba(90, 55, 25, 0.35) 1px, transparent 1.6px),
+    radial-gradient(rgba(255, 235, 205, 0.35) 1px, transparent 1.6px),
+    radial-gradient(rgba(120, 75, 35, 0.25) 1.5px, transparent 2.2px);
+  background-size: 7px 7px, 11px 11px, 17px 17px;
+  background-position: 0 0, 3px 5px, 8px 2px;
+  box-shadow: inset 0 0 40px rgba(70, 40, 15, 0.35), 0 8px 24px rgba(51, 50, 31, 0.12);
+  border: 10px solid #E9DCCB;
+}
+
+/* Every note and photo sits at its own spot (left/top in %) and is a bit tilted */
+.board-item { position: absolute; touch-action: none; cursor: grab; filter: drop-shadow(0 6px 8px rgba(60, 35, 15, 0.28)); }
+.board-item.dragging { cursor: grabbing; filter: drop-shadow(0 14px 16px rgba(60, 35, 15, 0.35)); }
+
+/* Sticky note */
+.note { width: 170px; height: 170px; padding: 26px 14px 10px; display: flex; flex-direction: column; }
+.note textarea { flex: 1; width: 100%; border: none; background: transparent; resize: none; outline: none; cursor: text;
+                 font-family: "Fraunces", Georgia, serif; font-size: 16px; line-height: 1.35; }
+.note textarea::placeholder { color: rgba(51, 50, 31, 0.45); }
+/* The five palette colours. The two dark ones get light text so you can read it. */
+.note-fog     { background: var(--fog); }
+.note-berry   { background: var(--berry); }
+.note-blossom { background: var(--blossom); }
+.note-meadow  { background: var(--meadow); }
+.note-green   { background: var(--sidebar); }
+.note.note-blossom textarea, .note.note-meadow textarea, .note.note-green textarea { color: var(--cream); }
+.note.note-blossom textarea::placeholder, .note.note-meadow textarea::placeholder, .note.note-green textarea::placeholder { color: rgba(251, 248, 244, 0.6); }
+
+/* The pin at the top of a note: a shiny ball made with a radial gradient */
+.pin { position: absolute; top: 7px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+       background: radial-gradient(circle at 35% 35%, #fff 0 12%, var(--blossom) 40%, #7d4846 100%);
+       box-shadow: 2px 3px 3px rgba(0, 0, 0, 0.3); }
+
+/* Polaroid photo with a strip of washi tape on top */
+.polaroid { width: 190px; background: #FFFDF9; padding: 10px 10px 6px; }
+.polaroid img { display: block; width: 100%; height: 170px; object-fit: cover; pointer-events: none; }
+.polaroid input { width: 100%; border: none; background: transparent; outline: none; text-align: center; cursor: text;
+                  font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 14px; padding: 8px 0 4px; }
+.tape { position: absolute; top: -12px; left: 50%; width: 84px; height: 24px; margin-left: -42px; transform: rotate(-4deg);
+        background: repeating-linear-gradient(45deg, rgba(236, 196, 195, 0.85) 0 6px, rgba(251, 248, 244, 0.85) 6px 12px); }
+
+/* Little controls that only show when you hover over a note or photo */
+.item-bar { position: absolute; bottom: -30px; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 5px;
+            opacity: 0; transition: opacity 0.15s; }
+.board-item:hover .item-bar, .board-item:focus-within .item-bar { opacity: 1; }
+.dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(51, 50, 31, 0.3); padding: 0; }
+.dot.on { border: 2px solid var(--ink); transform: scale(1.15); }
+.note-btn { border: none; background: var(--cream); border-radius: 999px; padding: 3px 10px; font-size: 12px; white-space: nowrap; }
+.note-btn:hover { background: #fff; }
+
+/* Fixed decorations */
+.deco { position: absolute; pointer-events: none; }
+.deco-tag { top: 22px; right: 28px; background: #FFFDF9; padding: 8px 16px; transform: rotate(4deg);
+            font-family: "Fraunces", Georgia, serif; font-style: italic; color: var(--blossom); box-shadow: 0 3px 6px rgba(60, 35, 15, 0.25); }
+.deco-tape { width: 90px; height: 22px; background: repeating-linear-gradient(90deg, rgba(146, 142, 94, 0.55) 0 8px, rgba(251, 248, 244, 0.6) 8px 16px); }
+.deco-tape-1 { top: 10px; right: 150px; transform: rotate(-20deg); }
+.deco-tape-2 { bottom: 26px; left: 30px; transform: rotate(12deg); background: rgba(236, 196, 195, 0.75); }
+.deco-dots { bottom: 36px; right: 40px; width: 70px; height: 70px; border-radius: 50%; transform: rotate(-10deg);
+             background: radial-gradient(#33321F 1.5px, transparent 2px) 0 0 / 9px 9px, #FBF8F4; box-shadow: 0 3px 6px rgba(60, 35, 15, 0.25); }
+.deco-ticket { bottom: 30px; left: 46%; padding: 8px 18px; background: var(--berry); color: var(--sidebar); text-align: center;
+               font-size: 10px; letter-spacing: 0.15em; transform: rotate(-3deg); border-left: 2px dashed #fff; border-right: 2px dashed #fff; }
+.deco-ticket b { font-size: 13px; }

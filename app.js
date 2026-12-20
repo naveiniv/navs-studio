@@ -351,6 +351,170 @@ document.getElementById("comment-form").addEventListener("submit", (event) => {
   video.value = "";
 });
 
+// ===================== Cork board (sticky notes + photos) =====================
+// Everything pinned on the board lives in one list. Each item remembers:
+//   type  "note" or "photo"
+//   x, y  where it sits, as a % of the board (so it fits any screen size)
+//   rot   how many degrees it's tilted
+// Notes also have text + color. Photos have src (the picture) + caption.
+const NOTE_COLORS = ["fog", "berry", "blossom", "meadow", "green"]; // the 5 palette colours
+const corkboard = document.getElementById("corkboard");
+const boardItems = document.getElementById("board-items");
+let pins = JSON.parse(localStorage.getItem("board")) || [];
+
+// Move over sticky notes from the earlier version (if any)
+const oldNotes = JSON.parse(localStorage.getItem("notes")) || [];
+oldNotes.forEach((note) => pins.push(newPin({ type: "note", text: note.text, color: note.color })));
+localStorage.removeItem("notes");
+
+// Give a new item a random spot and tilt
+function newPin(fields) {
+  return { x: 5 + Math.random() * 60, y: 8 + Math.random() * 45, rot: Math.round(Math.random() * 10 - 5), ...fields };
+}
+
+function savePins() {
+  try {
+    localStorage.setItem("board", JSON.stringify(pins));
+  } catch (error) {
+    alert("Your board is full. Try deleting a photo or two.");
+  }
+}
+
+function renderPins() {
+  boardItems.innerHTML = "";
+  pins.forEach((pin) => boardItems.appendChild(makePin(pin)));
+}
+
+function removePin(pin) {
+  pins = pins.filter((other) => other !== pin);
+  savePins();
+  renderPins();
+}
+
+// Build one note or photo
+function makePin(pin) {
+  const item = make("div", "board-item");
+  item.style.left = pin.x + "%";
+  item.style.top = pin.y + "%";
+  item.style.transform = "rotate(" + pin.rot + "deg)";
+  const bar = make("div", "item-bar");
+
+  if (pin.type === "note") {
+    item.classList.add("note", "note-" + pin.color);
+    const text = document.createElement("textarea");
+    text.value = pin.text;
+    text.placeholder = "Write anything...";
+    text.addEventListener("input", () => { pin.text = text.value; savePins(); });
+    item.append(make("span", "pin"), text);
+
+    // Colour dots
+    NOTE_COLORS.forEach((color) => {
+      const dot = makeButton("", () => {
+        item.classList.replace("note-" + pin.color, "note-" + color);
+        pin.color = color;
+        bar.querySelectorAll(".dot").forEach((d) => d.classList.toggle("on", d === dot));
+        savePins();
+      }, "dot note-" + color + (color === pin.color ? " on" : ""));
+      dot.title = "Change colour";
+      bar.appendChild(dot);
+    });
+
+    // Turn the note into a full idea and open its script page
+    bar.appendChild(makeButton("Make idea", () => {
+      removePin(pin);
+      newIdea();
+      currentIdea.text = pin.text.trim();
+      saveIdeas();
+      openScript(currentIdea);
+    }, "note-btn"));
+  } else {
+    item.classList.add("polaroid");
+    const img = document.createElement("img");
+    img.src = pin.src;
+    img.alt = pin.caption || "Photo";
+    const caption = document.createElement("input");
+    caption.value = pin.caption;
+    caption.placeholder = "add a caption";
+    caption.addEventListener("input", () => { pin.caption = caption.value; savePins(); });
+    item.append(make("span", "tape"), img, caption);
+  }
+
+  bar.appendChild(makeButton("×", () => {
+    const empty = pin.type === "note" && pin.text.trim() === "";
+    if (empty || confirm("Take this off the board?")) removePin(pin);
+  }, "note-btn"));
+  item.appendChild(bar);
+
+  enableDrag(item, pin);
+  return item;
+}
+
+// DRAGGING: press on a note or photo (not on the text or buttons), move, let go.
+function enableDrag(item, pin) {
+  item.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("textarea, input, button")) return; // let typing and clicking work normally
+    event.preventDefault();
+    const boardBox = corkboard.getBoundingClientRect();
+    const startX = event.clientX, startY = event.clientY;
+    const startLeft = pin.x, startTop = pin.y;
+
+    // Bring it to the front: move it to the end of the list (and of the page)
+    pins = pins.filter((other) => other !== pin).concat(pin);
+    boardItems.appendChild(item);
+    item.classList.add("dragging");
+    item.setPointerCapture(event.pointerId);
+
+    function move(e) {
+      // How far the mouse moved, turned into % of the board, kept inside the edges
+      pin.x = Math.min(88, Math.max(0, startLeft + ((e.clientX - startX) / boardBox.width) * 100));
+      pin.y = Math.min(80, Math.max(0, startTop + ((e.clientY - startY) / boardBox.height) * 100));
+      item.style.left = pin.x + "%";
+      item.style.top = pin.y + "%";
+    }
+    function stop() {
+      item.classList.remove("dragging");
+      item.removeEventListener("pointermove", move);
+      item.removeEventListener("pointerup", stop);
+      savePins();
+    }
+    item.addEventListener("pointermove", move);
+    item.addEventListener("pointerup", stop);
+  });
+}
+
+// + Sticky note
+document.getElementById("add-note-btn").addEventListener("click", () => {
+  const color = NOTE_COLORS[pins.length % NOTE_COLORS.length];
+  pins.push(newPin({ type: "note", text: "", color: color }));
+  savePins();
+  renderPins();
+  boardItems.lastChild.querySelector("textarea").focus();
+});
+
+// + Photo: shrink the picture first so it fits in the browser's storage
+document.getElementById("photo-input").addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const picture = new Image();
+    picture.onload = () => {
+      const scale = Math.min(1, 500 / Math.max(picture.width, picture.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(picture.width * scale);
+      canvas.height = Math.round(picture.height * scale);
+      canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+      pins.push(newPin({ type: "photo", src: canvas.toDataURL("image/jpeg", 0.8), caption: "" }));
+      savePins();
+      renderPins();
+    };
+    picture.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = ""; // so picking the same file again still works
+});
+
 // ===================== Start =====================
 renderIdeas();
+renderPins();
 renderComments();

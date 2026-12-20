@@ -430,9 +430,10 @@ function makePin(pin) {
   } else if (pin.type === "strip") {
     // Photo booth strip: a tall picture with a piece of tape on top
     item.classList.add("photostrip");
+    if (pin.paper) item.classList.add("receipt"); // a paper receipt is a bit wider
     const img = document.createElement("img");
     img.src = pin.src;
-    img.alt = "Photo booth strip";
+    img.alt = pin.paper ? "Receipt" : "Photo booth strip";
     item.append(make("span", "tape"), img);
   } else if (pin.type === "sticker") {
     item.classList.add("sticker");
@@ -530,13 +531,13 @@ document.getElementById("photo-input").addEventListener("change", (event) => {
 
 // ===================== Stickers =====================
 // The sticker pictures live in the assets/stickers folder
-const STICKERS = ["butterfly-pink", "dragonfly-pink", "flowers", "moth", "butterfly-green", "dragonfly-floral", "butterfly-gold"];
+const STICKERS = ["butterfly-pink", "dragonfly-pink", "flowers", "moth", "butterfly-green", "dragonfly-floral", "butterfly-gold", "bunny-matcha", "strawberry-fawn"];
 const stickerFile = (name) => "assets/stickers/" + name + ".png";
 
 // The very first time, scatter the stickers around the edges of the board
 if (!localStorage.getItem("stickersPlaced")) {
   const spots = [[2, 2, -12], [83, 62, 18], [30, 74, 0], [55, 70, -8], [86, 18, 10], [14, 58, 25], [64, 0, -6]];
-  STICKERS.forEach((name, i) => {
+  STICKERS.slice(0, 7).forEach((name, i) => {
     const [x, y, rot] = spots[i];
     pins.unshift({ type: "sticker", src: stickerFile(name), x: x, y: y, rot: rot, big: name === "butterfly-gold" });
   });
@@ -546,8 +547,30 @@ if (!localStorage.getItem("stickersPlaced")) {
 
 // My photo booth strip, pinned once the first time
 if (!localStorage.getItem("stripPlaced")) {
-  pins.push({ type: "strip", src: "assets/photos/me-photo-strip.jpg", x: 46, y: 4, rot: -3 });
+  pins.push({ type: "strip", src: "assets/photos/me-photo-strip.jpg", x: 88, y: 12, rot: 3 });
   localStorage.setItem("stripPlaced", "yes");
+  localStorage.setItem("stripMovedRight", "yes");
+  savePins();
+}
+
+// One time only: move a strip that was saved in the middle over to the right side.
+// After this, wherever you drag it is where it stays.
+if (!localStorage.getItem("stripMovedRight")) {
+  pins.forEach((pin) => {
+    if (pin.type === "strip") Object.assign(pin, { x: 88, y: 12, rot: 3 });
+  });
+  localStorage.setItem("stripMovedRight", "yes");
+  savePins();
+}
+
+// Second batch: the matcha bunny, the strawberry fawn and my Spotify receipt (added once)
+if (!localStorage.getItem("batch2Placed")) {
+  pins.unshift(
+    { type: "strip", paper: true, src: "assets/photos/receipt.jpg", x: 3, y: 12, rot: -4 },
+    { type: "sticker", src: stickerFile("bunny-matcha"), x: 2, y: 60, rot: -6 },
+    { type: "sticker", src: stickerFile("strawberry-fawn"), x: 74, y: 62, rot: 5 }
+  );
+  localStorage.setItem("batch2Placed", "yes");
   savePins();
 }
 

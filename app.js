@@ -179,7 +179,6 @@ function openScript(idea) {
   scriptCta.value = idea.script.cta;
   document.getElementById("saved-label").textContent = "Saved";
   refreshScriptInfo();
-  renderHookPicker();
   boardView.hidden = true;
   scriptEditor.hidden = false;
   fitTitle();
@@ -233,69 +232,6 @@ document.getElementById("script-delete").addEventListener("click", () => {
   saveIdeas();
   currentIdea = null;
   closeScript();
-});
-
-// ===================== Hook bank =====================
-
-// Start with a few example hooks the very first time (when nothing is saved yet)
-const exampleHooks = [
-  { text: "Nobody talks about this, but...", style: "Shock" },
-  { text: "Would you rather...?", style: "Question" },
-  { text: "Here's how I went from 0 to...", style: "Story" },
-  { text: "Stop doing this if you want to...", style: "Tip" },
-  { text: "POV: it's your first day at the gym", style: "POV" },
-];
-let hooks = JSON.parse(localStorage.getItem("hooks")) || exampleHooks;
-
-function saveHooks() {
-  localStorage.setItem("hooks", JSON.stringify(hooks));
-}
-
-// The hook cards on the right of the script page. Click one to use it.
-function renderHookPicker() {
-  const picker = document.getElementById("hook-picker");
-  picker.innerHTML = "";
-  hooks.forEach((hook, index) => {
-    const card = make("button", "hook-card tint-" + (index % 5));
-    card.type = "button";
-    card.append(make("small", "", hook.style), make("span", "", "\u201C" + hook.text + "\u201D"));
-    card.addEventListener("click", () => {
-      scriptHook.value = hook.text;
-      saveScript(); // setting .value in code doesn't fire "input", so save by hand
-      scriptHook.focus();
-    });
-    picker.appendChild(card);
-  });
-  if (hooks.length === 0) picker.appendChild(make("p", "hint", "No hooks yet. Add some in Tools."));
-}
-
-// The hook list inside the Tools drawer, where you add and delete hooks
-function renderHooks() {
-  const list = document.getElementById("hook-list");
-  list.innerHTML = "";
-  hooks.forEach((hook) => {
-    const li = make("li");
-    li.append(
-      make("span", "tag", hook.style),
-      make("p", "", hook.text),
-      makeButton("Delete", () => {
-        hooks = hooks.filter((other) => other !== hook);
-        saveHooks();
-        renderHooks();
-      })
-    );
-    list.appendChild(li);
-  });
-  if (currentIdea) renderHookPicker();
-}
-
-document.getElementById("hook-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const input = document.getElementById("hook-input");
-  hooks.unshift({ text: input.value.trim(), style: document.getElementById("hook-style").value });
-  saveHooks();
-  renderHooks();
-  input.value = "";
 });
 
 // ===================== Tools drawer =====================
@@ -417,5 +353,4 @@ document.getElementById("comment-form").addEventListener("submit", (event) => {
 
 // ===================== Start =====================
 renderIdeas();
-renderHooks();
 renderComments();

@@ -105,13 +105,6 @@
 
             <button id="script-delete" class="text-btn" type="button">Delete this idea</button>
           </div>
-
-          <!-- Hook bank on the right: click a hook to drop it into your script -->
-          <aside class="hook-panel">
-            <h3>Hook bank</h3>
-            <p class="hint">Tap one to drop it into your script.</p>
-            <div id="hook-picker"></div>
-          </aside>
         </div>
       </div>
     </section>
@@ -140,7 +133,6 @@
     </div>
     <div class="chips" id="drawer-tabs">
       <button class="chip active" data-tool="generator">Idea generator</button>
-      <button class="chip" data-tool="hooks">Hook bank</button>
       <button class="chip" data-tool="comments">Comment ideas</button>
     </div>
 
@@ -152,22 +144,6 @@
       </div>
       <h3 class="drawer-sub">Fresh ideas <span class="hint">tap + to save</span></h3>
       <div id="fresh-ideas"></div>
-    </div>
-
-    <!-- Hook bank -->
-    <div class="tool" id="tool-hooks" hidden>
-      <form id="hook-form" class="card-box">
-        <input id="hook-input" type="text" placeholder="A hook that grabbed your attention..." required>
-        <select id="hook-style">
-          <option>Question</option>
-          <option>Shock</option>
-          <option>Story</option>
-          <option>Tip</option>
-          <option>POV</option>
-        </select>
-        <button type="submit" class="primary-btn">Save hook</button>
-      </form>
-      <ul id="hook-list" class="tool-list"></ul>
     </div>
 
     <!-- Comment ideas -->

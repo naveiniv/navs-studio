@@ -1,10 +1,25 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #fff; }
+/* ---------- Colour palette (strawberry matcha) ----------
+   Name each colour once here, then use it anywhere with var(--name). */
+:root {
+  --fog: #DDD3C9;       /* Warm Fog: borders, empty boxes */
+  --berry: #ECC4C3;     /* Berry Good: active menu item, tags */
+  --blossom: #B97D7B;   /* Usu Koubai Blossom: main button, labels */
+  --meadow: #928E5E;    /* Meadow Mauve: small text */
+  --sidebar: #575527;   /* Soldier Green: sidebar */
+  --paper: #F3EEE8;     /* page background */
+  --ink: #33321F;       /* body text */
+}
+
+body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; background: var(--paper); color: var(--ink); }
 header { padding: 20px; background: #1c1c1e; }
 h1 { margin: 0 0 12px; }
 nav { display: flex; gap: 8px; }
 .tab { padding: 8px 16px; border: none; border-radius: 999px; background: #333; color: #fff; cursor: pointer; }
-.tab.active { background: #ff2d55; }
+.tab.active { background: var(--berry); color: var(--ink); }
 main { padding: 20px; }
+
+/* Headings use Fraunces, in italic, like the Figma design */
+h1, h2, h3 { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; }
  
 /* Every section is hidden... */
 .panel { display: none; }

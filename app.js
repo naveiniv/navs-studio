@@ -427,6 +427,20 @@ function makePin(pin) {
       saveIdeas();
       openScript(currentIdea);
     }, "note-btn"));
+  } else if (pin.type === "strip") {
+    // Photo booth strip: a tall picture with a piece of tape on top
+    item.classList.add("photostrip");
+    const img = document.createElement("img");
+    img.src = pin.src;
+    img.alt = "Photo booth strip";
+    item.append(make("span", "tape"), img);
+  } else if (pin.type === "sticker") {
+    item.classList.add("sticker");
+    if (pin.big) item.classList.add("big");
+    const img = document.createElement("img");
+    img.src = pin.src;
+    img.alt = "Sticker";
+    item.appendChild(img);
   } else {
     item.classList.add("polaroid");
     const img = document.createElement("img");
@@ -440,7 +454,7 @@ function makePin(pin) {
   }
 
   bar.appendChild(makeButton("×", () => {
-    const empty = pin.type === "note" && pin.text.trim() === "";
+    const empty = pin.type === "sticker" || pin.type === "strip" || (pin.type === "note" && pin.text.trim() === "");
     if (empty || confirm("Take this off the board?")) removePin(pin);
   }, "note-btn"));
   item.appendChild(bar);
@@ -512,6 +526,49 @@ document.getElementById("photo-input").addEventListener("change", (event) => {
   };
   reader.readAsDataURL(file);
   event.target.value = ""; // so picking the same file again still works
+});
+
+// ===================== Stickers =====================
+// The sticker pictures live in the assets/stickers folder
+const STICKERS = ["butterfly-pink", "dragonfly-pink", "flowers", "moth", "butterfly-green", "dragonfly-floral", "butterfly-gold"];
+const stickerFile = (name) => "assets/stickers/" + name + ".png";
+
+// The very first time, scatter the stickers around the edges of the board
+if (!localStorage.getItem("stickersPlaced")) {
+  const spots = [[2, 2, -12], [83, 62, 18], [30, 74, 0], [55, 70, -8], [86, 18, 10], [14, 58, 25], [64, 0, -6]];
+  STICKERS.forEach((name, i) => {
+    const [x, y, rot] = spots[i];
+    pins.unshift({ type: "sticker", src: stickerFile(name), x: x, y: y, rot: rot, big: name === "butterfly-gold" });
+  });
+  localStorage.setItem("stickersPlaced", "yes");
+  savePins();
+}
+
+// My photo booth strip, pinned once the first time
+if (!localStorage.getItem("stripPlaced")) {
+  pins.push({ type: "strip", src: "assets/photos/me-photo-strip.jpg", x: 46, y: 4, rot: -3 });
+  localStorage.setItem("stripPlaced", "yes");
+  savePins();
+}
+
+// Fill the tray with one button per sticker
+const stickerTray = document.getElementById("sticker-tray");
+STICKERS.forEach((name) => {
+  const button = makeButton("", () => {
+    pins.push(newPin({ type: "sticker", src: stickerFile(name) }));
+    savePins();
+    renderPins();
+  });
+  const img = document.createElement("img");
+  img.src = stickerFile(name);
+  img.alt = name.replace("-", " ");
+  button.title = "Add " + img.alt;
+  button.appendChild(img);
+  stickerTray.appendChild(button);
+});
+
+document.getElementById("sticker-btn").addEventListener("click", () => {
+  stickerTray.hidden = !stickerTray.hidden;
 });
 
 // ===================== Start =====================

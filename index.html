@@ -4,111 +4,181 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nav's Studio</title>
+  <!-- Load the fonts from Google Fonts: Fraunces (headings) and DM Sans (everything else) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,600;1,400;1,600&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Nav's Studio</h1>
+  <!-- SIDEBAR: the green menu on the left -->
+  <header id="sidebar">
+    <h1 class="brand">Nav's<br>Studio</h1>
+    <p class="brand-sub">your creator space</p>
     <!-- One button per tab. data-tab says which section it opens. -->
     <nav>
-      <button class="tab active" data-tab="ideas">Ideas</button>
-      <button class="tab" data-tab="growth">Growth</button>
-      <button class="tab" data-tab="editor">Editor</button>
+      <button class="tab active" data-tab="ideas"><span class="icon">💡</span>Ideas</button>
+      <button class="tab" data-tab="growth"><span class="icon">📈</span>Growth</button>
+      <button class="tab" data-tab="editor"><span class="icon">✂️</span>Video editor</button>
     </nav>
+    <div class="ai-box">
+      <b>✦ AI script helper</b>
+      <span>Coming soon</span>
+    </div>
+    <p class="quote">"Post the thing.<br>Perfect is boring."</p>
   </header>
 
   <main>
-    <!-- One section per tab. Its id matches the button's data-tab. -->
+    <!-- ================= IDEAS TAB ================= -->
     <section id="ideas" class="panel active">
-      <!-- BOARD VIEW: add ideas and organize them -->
+
+      <!-- BOARD VIEW: all your ideas, organized in columns -->
       <div id="board-view">
-        <h2>Idea studio</h2>
-        <form id="idea-form">
-          <input id="idea-input" type="text" placeholder="New video idea..." required>
-          <select id="idea-platform">
-            <option value="Both">TikTok + Instagram</option>
-            <option value="TikTok">TikTok</option>
-            <option value="Instagram">Instagram</option>
-          </select>
-          <button type="submit">Add idea</button>
-        </form>
-        <p class="hint">Click any idea to open its script.</p>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Winter 2026 · Content plan</p>
+            <h2 class="page-title">Ideas</h2>
+          </div>
+          <!-- Little stats in the top right, filled in by JavaScript -->
+          <div class="stats">
+            <div><b id="stat-total">0</b><span>ideas</span></div>
+            <div><b id="stat-scripted">0</b><span>scripts written</span></div>
+            <div><b id="stat-posted">0</b><span>posted</span></div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <!-- Filter chips: show all ideas, or only one platform -->
+          <div class="chips" id="filters">
+            <button class="chip active" data-filter="All">All</button>
+            <button class="chip" data-filter="TikTok">TikTok</button>
+            <button class="chip" data-filter="Instagram">Instagram</button>
+          </div>
+          <div class="toolbar-right">
+            <input id="search" type="search" placeholder="Search ideas">
+            <button id="tools-btn" class="pill-btn" type="button">Tools</button>
+            <button id="new-idea-btn" class="primary-btn" type="button">+ New idea</button>
+          </div>
+        </div>
 
         <!-- JavaScript draws the idea board here: one column per stage -->
         <div id="board"></div>
-        <p id="empty-message">No ideas yet. Add your first one above!</p>
       </div>
 
       <!-- SCRIPT PAGE: opens when you click an idea, and replaces the board -->
       <div id="script-editor" hidden>
-        <button id="script-close" type="button">← Back to board</button>
-
-        <input id="script-title" type="text" placeholder="Idea title">
-        <div id="script-details">
-          <select id="script-platform">
-            <option value="Both">TikTok + Instagram</option>
-            <option value="TikTok">TikTok</option>
-            <option value="Instagram">Instagram</option>
-          </select>
-          <select id="script-stage"></select>
+        <div class="cover-band" id="cover-band">
+          <button id="script-close" class="crumb" type="button">← Ideas <span id="crumb-stage"></span></button>
+          <div class="band-right">
+            <span id="saved-label">Saved</span>
+            <button id="change-cover" class="pill-btn light" type="button">Change cover</button>
+            <button id="next-stage" class="dark-btn" type="button">Move on →</button>
+          </div>
         </div>
 
-        <label>Hook (the first 3 seconds)</label>
-        <textarea id="script-hook" rows="2" placeholder="Grab attention fast..."></textarea>
-        <label>Main points</label>
-        <textarea id="script-body" rows="10" placeholder="What happens in the video, step by step..."></textarea>
-        <label>Call to action</label>
-        <textarea id="script-cta" rows="2" placeholder="Follow for part 2! / Comment your favourite..."></textarea>
+        <div class="script-layout">
+          <div class="script-main">
+            <p class="eyebrow" id="script-eyebrow">Idea</p>
+            <!-- A textarea so long titles can wrap onto 2 lines -->
+            <textarea id="script-title" rows="1" placeholder="Untitled idea"></textarea>
 
-        <p id="script-stats">0 words · about 0 seconds</p>
-        <button id="script-delete" type="button">Delete idea</button>
+            <div class="chips">
+              <select id="script-platform" class="chip-select">
+                <option value="Both">TikTok + IG</option>
+                <option value="TikTok">TikTok</option>
+                <option value="Instagram">Instagram</option>
+              </select>
+              <select id="script-stage" class="chip-select"></select>
+              <span class="chip static" id="stat-words">0 words</span>
+              <span class="chip static" id="stat-seconds">about 0 sec</span>
+            </div>
+
+            <h3 class="section-label"><i>01</i> The hook</h3>
+            <textarea id="script-hook" class="hook-box" rows="2" placeholder="The first 3 seconds. Grab attention fast..."></textarea>
+
+            <h3 class="section-label"><i>02</i> Main points</h3>
+            <textarea id="script-body" class="body-box" rows="8" placeholder="What happens in the video, one point per line..."></textarea>
+
+            <h3 class="section-label"><i>03</i> Call to action</h3>
+            <textarea id="script-cta" class="body-box" rows="2" placeholder="Follow for part 2! / Comment your favourite..."></textarea>
+
+            <button id="script-delete" class="text-btn" type="button">Delete this idea</button>
+          </div>
+
+          <!-- Hook bank on the right: click a hook to drop it into your script -->
+          <aside class="hook-panel">
+            <h3>Hook bank</h3>
+            <p class="hint">Tap one to drop it into your script.</p>
+            <div id="hook-picker"></div>
+          </aside>
+        </div>
       </div>
-
-      <!-- TOOLS: <details> is a built-in HTML element you can open and close -->
-      <details id="tools">
-        <summary>🧰 Tools: idea generator, hook bank, comment ideas</summary>
-
-        <h3>Idea generator</h3>
-        <div id="generator">
-          <button id="generate-btn" type="button">🎲 Give me an idea</button>
-          <p id="generated-idea"></p>
-          <button id="use-idea-btn" type="button" hidden>Add to board</button>
-        </div>
-
-        <h3>Hook bank</h3>
-        <form id="hook-form">
-          <input id="hook-input" type="text" placeholder="A hook that grabbed your attention..." required>
-          <select id="hook-style">
-            <option>Question</option>
-            <option>Shock</option>
-            <option>Story</option>
-            <option>Tip</option>
-            <option>POV</option>
-          </select>
-          <button type="submit">Save hook</button>
-        </form>
-        <p class="hint">Tip: open a script, then click "Use" on a hook to drop it in.</p>
-        <ul id="hook-list"></ul>
-
-        <h3>Comment ideas</h3>
-        <form id="comment-form">
-          <input id="comment-input" type="text" placeholder="Paste a comment from one of your videos..." required>
-          <input id="comment-video" type="text" placeholder="Which video? (optional)">
-          <button type="submit">Save comment</button>
-        </form>
-        <ul id="comment-list"></ul>
-      </details>
     </section>
+
+    <!-- ================= GROWTH TAB ================= -->
     <section id="growth" class="panel">
-      <h2>Growth dashboard</h2>
+      <p class="eyebrow">Coming soon</p>
+      <h2 class="page-title">Growth</h2>
       <p>Track your TikTok and Instagram followers.</p>
     </section>
+
+    <!-- ================= EDITOR TAB ================= -->
     <section id="editor" class="panel">
-      <h2>Video editor</h2>
-      <p>Trim and caption clips. Coming later!</p>
+      <p class="eyebrow">Coming soon</p>
+      <h2 class="page-title">Video editor</h2>
+      <p>Trim and caption clips.</p>
     </section>
   </main>
+
+  <!-- ================= TOOLS DRAWER (slides in from the right) ================= -->
+  <div id="drawer-shade" hidden></div>
+  <aside id="drawer" hidden>
+    <div class="drawer-head">
+      <h2>Tools</h2>
+      <button id="drawer-close" class="round-btn" type="button" aria-label="Close tools">×</button>
+    </div>
+    <div class="chips" id="drawer-tabs">
+      <button class="chip active" data-tool="generator">Idea generator</button>
+      <button class="chip" data-tool="hooks">Hook bank</button>
+      <button class="chip" data-tool="comments">Comment ideas</button>
+    </div>
+
+    <!-- Idea generator -->
+    <div class="tool" id="tool-generator">
+      <div class="card-box">
+        <p class="hint">Stuck? Get 3 random video ideas.</p>
+        <button id="generate-btn" class="primary-btn wide" type="button">✦ Give me ideas</button>
+      </div>
+      <h3 class="drawer-sub">Fresh ideas <span class="hint">tap + to save</span></h3>
+      <div id="fresh-ideas"></div>
+    </div>
+
+    <!-- Hook bank -->
+    <div class="tool" id="tool-hooks" hidden>
+      <form id="hook-form" class="card-box">
+        <input id="hook-input" type="text" placeholder="A hook that grabbed your attention..." required>
+        <select id="hook-style">
+          <option>Question</option>
+          <option>Shock</option>
+          <option>Story</option>
+          <option>Tip</option>
+          <option>POV</option>
+        </select>
+        <button type="submit" class="primary-btn">Save hook</button>
+      </form>
+      <ul id="hook-list" class="tool-list"></ul>
+    </div>
+
+    <!-- Comment ideas -->
+    <div class="tool" id="tool-comments" hidden>
+      <form id="comment-form" class="card-box">
+        <input id="comment-input" type="text" placeholder="Paste a comment from one of your videos..." required>
+        <input id="comment-video" type="text" placeholder="Which video? (optional)">
+        <button type="submit" class="primary-btn">Save comment</button>
+      </form>
+      <ul id="comment-list" class="tool-list"></ul>
+    </div>
+  </aside>
 
   <!-- Load the behavior (JavaScript) last, after the page exists -->
   <script src="app.js"></script>

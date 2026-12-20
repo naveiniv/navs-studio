@@ -109,6 +109,9 @@ function makeCard(idea, stageNumber) {
   });
   buttons.appendChild(editBtn);
 
+  // Script: opens the script writer for this idea (✍️ shows if it already has one)
+  buttons.appendChild(makeButton(idea.script ? "Script ✍️" : "Script", () => openScript(idea)));
+
   // Delete: keep every idea except this one
   buttons.appendChild(makeButton("Delete", () => {
     ideas = ideas.filter((other) => other !== idea);
@@ -252,3 +255,127 @@ commentForm.addEventListener("submit", (event) => {
 });
 
 renderComments();
+
+// ---------- Script writer ----------
+
+const scriptEditor = document.getElementById("script-editor");
+const scriptTitle = document.getElementById("script-title");
+const scriptHook = document.getElementById("script-hook");
+const scriptBody = document.getElementById("script-body");
+const scriptCta = document.getElementById("script-cta");
+const scriptStats = document.getElementById("script-stats");
+
+// Remembers which idea's script is open right now
+let currentIdea = null;
+
+// Open the editor and fill the boxes with this idea's saved script (if any)
+function openScript(idea) {
+  currentIdea = idea;
+  const script = idea.script || { hook: "", body: "", cta: "" };
+  scriptTitle.textContent = "Script: " + idea.text;
+  scriptHook.value = script.hook;
+  scriptBody.value = script.body;
+  scriptCta.value = script.cta;
+  updateStats();
+  scriptEditor.hidden = false;
+  scriptEditor.scrollIntoView({ behavior: "smooth" });
+}
+
+// Count the words and estimate how long the video will be.
+// People speak about 150 words a minute, which is 2.5 words a second.
+function updateStats() {
+  const allText = scriptHook.value + " " + scriptBody.value + " " + scriptCta.value;
+  const words = allText.split(/\s+/).filter((word) => word !== "").length;
+  const seconds = Math.round(words / 2.5);
+  scriptStats.textContent = words + " words · about " + seconds + " seconds";
+}
+
+// Update the count every time you type in any of the 3 boxes
+[scriptHook, scriptBody, scriptCta].forEach((box) => {
+  box.addEventListener("input", updateStats);
+});
+
+// Save the script onto the idea, then redraw the board
+document.getElementById("script-save").addEventListener("click", () => {
+  currentIdea.script = {
+    hook: scriptHook.value,
+    body: scriptBody.value,
+    cta: scriptCta.value,
+  };
+  saveIdeas();
+  renderIdeas();
+  scriptStats.textContent += " · Saved ✓";
+});
+
+document.getElementById("script-close").addEventListener("click", () => {
+  scriptEditor.hidden = true;
+  currentIdea = null;
+});
+
+// ---------- Hook bank ----------
+
+// Start with a few example hooks the very first time (when nothing is saved yet)
+const exampleHooks = [
+  { text: "Nobody talks about this, but...", style: "Shock" },
+  { text: "Would you rather...?", style: "Question" },
+  { text: "Here's how I went from 0 to...", style: "Story" },
+  { text: "Stop doing this if you want to...", style: "Tip" },
+  { text: "POV: it's your first day at the gym", style: "POV" },
+];
+let hooks = JSON.parse(localStorage.getItem("hooks")) || exampleHooks;
+
+const hookForm = document.getElementById("hook-form");
+const hookInput = document.getElementById("hook-input");
+const hookStyle = document.getElementById("hook-style");
+const hookList = document.getElementById("hook-list");
+
+function saveHooks() {
+  localStorage.setItem("hooks", JSON.stringify(hooks));
+}
+
+function renderHooks() {
+  hookList.innerHTML = "";
+
+  hooks.forEach((hook) => {
+    const li = document.createElement("li");
+    li.className = "hook";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = hook.style;
+
+    const text = document.createElement("p");
+    text.className = "hook-text";
+    text.textContent = hook.text;
+
+    // Use: put this hook into the script that's open right now
+    const useBtn = makeButton("Use", () => {
+      if (currentIdea === null) {
+        alert("Open a script first: click \"Script\" on an idea card.");
+        return;
+      }
+      scriptHook.value = hook.text;
+      updateStats();
+      scriptHook.focus();
+    });
+
+    const deleteBtn = makeButton("Delete", () => {
+      hooks = hooks.filter((other) => other !== hook);
+      saveHooks();
+      renderHooks();
+    });
+
+    li.append(tag, text, useBtn, deleteBtn);
+    hookList.appendChild(li);
+  });
+}
+
+hookForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  hooks.unshift({ text: hookInput.value.trim(), style: hookStyle.value });
+  saveHooks();
+  renderHooks();
+  hookInput.value = "";
+});
+
+renderHooks();

@@ -13,7 +13,6 @@
     <!-- One button per tab. data-tab says which section it opens. -->
     <nav>
       <button class="tab active" data-tab="ideas">Ideas</button>
-      <button class="tab" data-tab="calendar">Calendar</button>
       <button class="tab" data-tab="growth">Growth</button>
       <button class="tab" data-tab="editor">Editor</button>
     </nav>
@@ -53,7 +52,6 @@
             <option value="Instagram">Instagram</option>
           </select>
           <select id="script-stage"></select>
-          <input id="script-date" type="date" title="Posting day">
         </div>
 
         <label>Hook (the first 3 seconds)</label>
@@ -101,20 +99,6 @@
         </form>
         <ul id="comment-list"></ul>
       </details>
-    </section>
-    <section id="calendar" class="panel">
-      <h2>Content calendar</h2>
-      <p class="hint">Open an idea and pick a posting day to see it here.</p>
-
-      <!-- Month switcher -->
-      <div id="month-bar">
-        <button id="prev-month" type="button">←</button>
-        <h3 id="month-label"></h3>
-        <button id="next-month" type="button">→</button>
-      </div>
-
-      <!-- JavaScript draws the days of the month in here -->
-      <div id="calendar-grid"></div>
     </section>
     <section id="growth" class="panel">
       <h2>Growth dashboard</h2>

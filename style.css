@@ -69,22 +69,8 @@ button { padding: 10px 16px; border: none; border-radius: 8px; background: #ff2d
 .hook-text { flex: 1; margin: 0; }
 .hook button { padding: 6px 12px; font-size: 12px; }
 
-/* ---------- Content calendar ---------- */
+/* ---------- Idea card status line ---------- */
 .idea-date { font-size: 12px; color: #aaa; margin: 0 0 6px; }
-.idea input[type="date"] { margin-top: 6px; }
-#month-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-#month-bar h3 { margin: 0; min-width: 160px; text-align: center; }
-#month-bar button { background: #333; }
-/* 7 columns, one per weekday */
-#calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.weekday { text-align: center; font-size: 12px; color: #888; padding-bottom: 4px; }
-.day { min-height: 80px; background: #1a1a1a; border-radius: 8px; padding: 6px; overflow: hidden; }
-.day.today { outline: 2px solid #ff2d55; }
-.day-number { font-size: 12px; color: #aaa; }
-.chip { font-size: 11px; margin-top: 4px; padding: 2px 6px; border-radius: 6px; background: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chip.TikTok { background: #25f4ee; color: #000; }
-.chip.Instagram { background: #c13584; }
-.chip.Both { background: #6f42c1; }
 
 /* ---------- Ideas redesign ---------- */
 #board-view[hidden] { display: none; }

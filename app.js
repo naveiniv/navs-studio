@@ -79,11 +79,10 @@ function makeCard(idea, stageNumber) {
   text.className = "idea-text";
   text.textContent = idea.text;
 
-  // A small status line: is the script written? is there a posting day?
+  // A small status line: is the script written?
   const status = document.createElement("p");
   status.className = "idea-date";
-  status.textContent = (hasScript(idea) ? "✍️ Script written" : "No script yet") +
-    (idea.date ? " · 📅 " + idea.date : "");
+  status.textContent = hasScript(idea) ? "✍️ Script written" : "No script yet";
 
   // ← and → move the idea between columns
   const buttons = document.createElement("div");
@@ -245,7 +244,6 @@ const scriptEditor = document.getElementById("script-editor");
 const scriptTitle = document.getElementById("script-title");
 const scriptPlatform = document.getElementById("script-platform");
 const scriptStage = document.getElementById("script-stage");
-const scriptDate = document.getElementById("script-date");
 const scriptHook = document.getElementById("script-hook");
 const scriptBody = document.getElementById("script-body");
 const scriptCta = document.getElementById("script-cta");
@@ -268,7 +266,6 @@ function openScript(idea) {
   scriptTitle.value = idea.text;
   scriptPlatform.value = idea.platform;
   scriptStage.value = idea.stage;
-  scriptDate.value = idea.date || "";
   scriptHook.value = script.hook;
   scriptBody.value = script.body;
   scriptCta.value = script.cta;
@@ -302,15 +299,14 @@ function saveScript() {
   currentIdea.text = scriptTitle.value.trim() || "Untitled idea";
   currentIdea.platform = scriptPlatform.value;
   currentIdea.stage = scriptStage.value;
-  currentIdea.date = scriptDate.value;
   currentIdea.script = { hook: scriptHook.value, body: scriptBody.value, cta: scriptCta.value };
   saveIdeas();
   updateStats();
 }
 
-// "input" fires on every keystroke; "change" fires when a dropdown or date changes
+// "input" fires on every keystroke; "change" fires when a dropdown changes
 [scriptTitle, scriptHook, scriptBody, scriptCta].forEach((box) => box.addEventListener("input", saveScript));
-[scriptPlatform, scriptStage, scriptDate].forEach((box) => box.addEventListener("change", saveScript));
+[scriptPlatform, scriptStage].forEach((box) => box.addEventListener("change", saveScript));
 
 document.getElementById("script-close").addEventListener("click", closeScript);
 
@@ -389,83 +385,3 @@ hookForm.addEventListener("submit", (event) => {
 
 renderHooks();
 
-// ---------- Content calendar ----------
-
-const monthLabel = document.getElementById("month-label");
-const calendarGrid = document.getElementById("calendar-grid");
-const monthNames = ["January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"];
-
-// Which month is showing. JavaScript counts months from 0 (January = 0, December = 11)
-const today = new Date();
-let shownYear = today.getFullYear();
-let shownMonth = today.getMonth();
-
-// Turn a year, month and day into text like "2027-01-05", the same format the date picker saves
-function dateKey(year, month, day) {
-  const mm = String(month + 1).padStart(2, "0");
-  const dd = String(day).padStart(2, "0");
-  return year + "-" + mm + "-" + dd;
-}
-
-function renderCalendar() {
-  monthLabel.textContent = monthNames[shownMonth] + " " + shownYear;
-  calendarGrid.innerHTML = "";
-
-  // Weekday headings
-  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((name) => {
-    const heading = document.createElement("div");
-    heading.className = "weekday";
-    heading.textContent = name;
-    calendarGrid.appendChild(heading);
-  });
-
-  // Empty boxes before day 1, so day 1 lands under the right weekday
-  const firstWeekday = new Date(shownYear, shownMonth, 1).getDay(); // 0 = Sunday
-  for (let i = 0; i < firstWeekday; i++) {
-    calendarGrid.appendChild(document.createElement("div"));
-  }
-
-  // Day 0 of NEXT month is the last day of THIS month: a handy trick for "how many days?"
-  const daysInMonth = new Date(shownYear, shownMonth + 1, 0).getDate();
-  const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const key = dateKey(shownYear, shownMonth, day);
-    const cell = document.createElement("div");
-    cell.className = key === todayKey ? "day today" : "day";
-
-    const number = document.createElement("span");
-    number.className = "day-number";
-    number.textContent = day;
-    cell.appendChild(number);
-
-    // Every idea planned for this day becomes a small coloured chip
-    ideas.filter((idea) => idea.date === key).forEach((idea) => {
-      const chip = document.createElement("div");
-      chip.className = "chip " + idea.platform;
-      chip.textContent = idea.text;
-      chip.title = idea.text + " (" + idea.stage + ")"; // full text when you hover
-      cell.appendChild(chip);
-    });
-
-    calendarGrid.appendChild(cell);
-  }
-}
-
-// Month buttons: going below January wraps to December of the year before, and the other way round
-document.getElementById("prev-month").addEventListener("click", () => {
-  shownMonth--;
-  if (shownMonth < 0) { shownMonth = 11; shownYear--; }
-  renderCalendar();
-});
-document.getElementById("next-month").addEventListener("click", () => {
-  shownMonth++;
-  if (shownMonth > 11) { shownMonth = 0; shownYear++; }
-  renderCalendar();
-});
-
-// Redraw the calendar whenever you open a tab, so it always shows your latest ideas
-tabs.forEach((tab) => tab.addEventListener("click", renderCalendar));
-
-renderCalendar();

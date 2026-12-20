@@ -32,32 +32,12 @@
     <!-- ================= IDEAS TAB ================= -->
     <section id="ideas" class="panel active">
 
-      <!-- BOARD VIEW: all your ideas, organized in columns -->
+      <!-- IDEAS PAGE: your cork board -->
       <div id="board-view">
         <div class="page-head">
           <div>
             <p class="eyebrow">Winter 2026 · Content plan</p>
             <h2 class="page-title">Ideas</h2>
-          </div>
-          <!-- Little stats in the top right, filled in by JavaScript -->
-          <div class="stats">
-            <div><b id="stat-total">0</b><span>ideas</span></div>
-            <div><b id="stat-scripted">0</b><span>scripts written</span></div>
-            <div><b id="stat-posted">0</b><span>posted</span></div>
-          </div>
-        </div>
-
-        <div class="toolbar">
-          <!-- Filter chips: show all ideas, or only one platform -->
-          <div class="chips" id="filters">
-            <button class="chip active" data-filter="All">All</button>
-            <button class="chip" data-filter="TikTok">TikTok</button>
-            <button class="chip" data-filter="Instagram">Instagram</button>
-          </div>
-          <div class="toolbar-right">
-            <input id="search" type="search" placeholder="Search ideas">
-            <button id="tools-btn" class="pill-btn" type="button">Tools</button>
-            <button id="new-idea-btn" class="primary-btn" type="button">+ New idea</button>
           </div>
         </div>
 
@@ -69,6 +49,7 @@
             <!-- The real file picker is hidden; the label is the button you see -->
             <label class="pill-btn" for="photo-input">+ Photo</label>
             <button id="sticker-btn" class="pill-btn" type="button">+ Sticker</button>
+            <button id="tools-btn" class="pill-btn" type="button">Tools</button>
             <input id="photo-input" type="file" accept="image/*" hidden>
           </div>
         </div>
@@ -85,52 +66,6 @@
           <div id="board-items"></div>
         </div>
 
-        <h3 class="section-title ideas-title">Ideas</h3>
-        <!-- JavaScript draws your idea cards here, newest first -->
-        <div id="board"></div>
-        <p id="empty-message" class="hint">No ideas yet. Click "+ New idea" to write your first one.</p>
-      </div>
-
-      <!-- SCRIPT PAGE: opens when you click an idea, and replaces the board -->
-      <div id="script-editor" hidden>
-        <div class="cover-band" id="cover-band">
-          <button id="script-close" class="crumb" type="button">← All ideas</button>
-          <div class="band-right">
-            <span id="saved-label">Saved</span>
-            <button id="change-cover" class="pill-btn light" type="button">Change cover</button>
-          </div>
-        </div>
-
-        <div class="script-layout">
-          <div class="script-main">
-            <p class="eyebrow" id="script-eyebrow">Idea</p>
-            <!-- A textarea so long titles can wrap onto 2 lines -->
-            <textarea id="script-title" rows="1" placeholder="Untitled idea"></textarea>
-
-            <div class="chips">
-              <select id="script-platform" class="chip-select">
-                <option value="Both">TikTok + IG</option>
-                <option value="TikTok">TikTok</option>
-                <option value="Instagram">Instagram</option>
-              </select>
-              <!-- Tick this once the video is up -->
-              <label class="chip posted-check"><input id="script-posted" type="checkbox"> Posted</label>
-              <span class="chip static" id="stat-words">0 words</span>
-              <span class="chip static" id="stat-seconds">about 0 sec</span>
-            </div>
-
-            <h3 class="section-label"><i>01</i> The hook</h3>
-            <textarea id="script-hook" class="hook-box" rows="2" placeholder="The first 3 seconds. Grab attention fast..."></textarea>
-
-            <h3 class="section-label"><i>02</i> Main points</h3>
-            <textarea id="script-body" class="body-box" rows="8" placeholder="What happens in the video, one point per line..."></textarea>
-
-            <h3 class="section-label"><i>03</i> Call to action</h3>
-            <textarea id="script-cta" class="body-box" rows="2" placeholder="Follow for part 2! / Comment your favourite..."></textarea>
-
-            <button id="script-delete" class="text-btn" type="button">Delete this idea</button>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -167,7 +102,7 @@
         <p class="hint">Stuck? Get 3 random video ideas.</p>
         <button id="generate-btn" class="primary-btn wide" type="button">✦ Give me ideas</button>
       </div>
-      <h3 class="drawer-sub">Fresh ideas <span class="hint">tap + to save</span></h3>
+      <h3 class="drawer-sub">Fresh ideas <span class="hint">tap + to pin it to your board</span></h3>
       <div id="fresh-ideas"></div>
     </div>
 

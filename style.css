@@ -224,3 +224,4 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .photostrip { width: 96px; }
 .photostrip img { display: block; width: 100%; pointer-events: none; }
 .photostrip .tape { width: 60px; margin-left: -30px; top: -10px; }
+.photostrip.receipt { width: 120px; }

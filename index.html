@@ -68,9 +68,12 @@
             <button id="add-note-btn" class="pill-btn" type="button">+ Sticky note</button>
             <!-- The real file picker is hidden; the label is the button you see -->
             <label class="pill-btn" for="photo-input">+ Photo</label>
+            <button id="sticker-btn" class="pill-btn" type="button">+ Sticker</button>
             <input id="photo-input" type="file" accept="image/*" hidden>
           </div>
         </div>
+        <!-- Sticker tray: opens with "+ Sticker". Click a sticker to put it on the board. -->
+        <div id="sticker-tray" hidden></div>
         <div id="corkboard">
           <!-- A few decorations that are always there (made with CSS only) -->
           <div class="deco deco-tag">ideas board ♡</div>

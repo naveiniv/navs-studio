@@ -11,21 +11,31 @@
 }
 
 body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; background: var(--paper); color: var(--ink); }
-header { padding: 20px; background: #1c1c1e; }
-h1 { margin: 0 0 12px; }
-nav { display: flex; gap: 8px; }
-.tab { padding: 8px 16px; border: none; border-radius: 999px; background: #333; color: #fff; cursor: pointer; }
-.tab.active { background: var(--berry); color: var(--ink); }
-main { padding: 20px; }
+
+/* ---------- Page layout: sidebar on the left, content on the right ---------- */
+body { display: grid; grid-template-columns: 256px 1fr; min-height: 100vh; }
+main { padding: 40px 48px; }
+
+/* ---------- Sidebar ---------- */
+#sidebar { background: var(--sidebar); color: var(--paper); padding: 32px 22px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; box-sizing: border-box; }
+.brand { color: var(--berry); font-size: 32px; line-height: 1; margin: 0; }
+.brand-sub { color: var(--fog); font-size: 13px; margin: 6px 0 28px; opacity: 0.8; }
+nav { display: flex; flex-direction: column; gap: 4px; }
+.tab { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: none; border-radius: 10px; background: transparent; color: var(--fog); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.tab:hover { background: rgba(255, 255, 255, 0.08); }
+.tab.active { background: var(--berry); color: var(--ink); font-weight: 500; }
+.icon { width: 18px; text-align: center; font-size: 14px; }
+/* margin-top: auto pushes the quote to the bottom of the sidebar */
+.quote { margin-top: auto; font-family: "Fraunces", Georgia, serif; font-style: italic; color: var(--fog); font-size: 15px; line-height: 1.4; }
 
 /* Headings use Fraunces, in italic, like the Figma design */
 h1, h2, h3 { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; }
- 
+
 /* Every section is hidden... */
 .panel { display: none; }
 /* ...except the one with the "active" class */
 .panel.active { display: block; }
- 
+
 /* ---------- Idea inbox ---------- */
 #idea-form { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 #idea-form input, #idea-form select { padding: 10px; border-radius: 8px; border: 1px solid #444; background: #1c1c1e; color: #fff; }

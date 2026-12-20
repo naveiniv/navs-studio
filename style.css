@@ -63,58 +63,15 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .posted-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .posted-check input { accent-color: var(--sidebar); margin: 0; }
 
-/* ---------- Ideas page header ---------- */
+/* ---------- Page header ---------- */
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
 .page-title { font-size: 64px; line-height: 1.05; color: var(--sidebar); font-weight: 400; }
-.stats { display: flex; gap: 32px; }
-.stats div { display: flex; flex-direction: column; }
-.stats b { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 400; font-size: 32px; color: var(--sidebar); line-height: 1; }
-.stats span { font-size: 12px; color: var(--meadow); margin-top: 4px; }
-
-.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 32px 0 24px; padding-bottom: 24px; border-bottom: 1px solid var(--fog); }
-.toolbar-right { display: flex; gap: 8px; align-items: center; }
-#search { border: 1px solid var(--fog); border-radius: 999px; padding: 9px 16px; background: var(--cream); width: 200px; }
-
-/* ---------- Idea grid ---------- */
-/* As many 230px+ columns as fit, so cards wrap onto new rows */
-#board { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; }
-#empty-message { font-size: 15px; }
-
-.idea { cursor: pointer; margin-bottom: 18px; }
-.cover { height: 130px; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.15s; }
-.idea:hover .cover { transform: translateY(-2px); }
-.tag { align-self: flex-start; background: var(--cream); color: var(--ink); font-size: 11px; padding: 3px 8px; border-radius: 999px; }
-.cover-hook { font-family: "Fraunces", Georgia, serif; font-style: italic; color: #fff; font-size: 13px; margin: 0; line-height: 1.25; text-shadow: 0 1px 6px rgba(51, 50, 31, 0.35); }
-.idea-title { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 16px; line-height: 1.25; margin: 10px 0 4px; color: var(--sidebar); }
-.idea-meta { font-size: 12px; color: var(--meadow); margin: 0; }
-.posted .idea-title { color: var(--meadow); font-weight: 400; }
-
-/* The 5 cover colours an idea can have */
+/* The 5 gradient colours (used by the idea generator swatches) */
 .cover-0 { background: linear-gradient(160deg, #ECC4C3, #B97D7B); }
 .cover-1 { background: linear-gradient(170deg, #B97D7B, #ECC4C3 55%, #928E5E); }
 .cover-2 { background: linear-gradient(160deg, #ECC4C3, #DDD3C9); }
 .cover-3 { background: linear-gradient(160deg, #ECC4C3, #928E5E); }
 .cover-4 { background: linear-gradient(170deg, #B97D7B, #575527); }
-
-/* ---------- Script page ---------- */
-#script-editor { margin: -40px -48px 0; }
-.cover-band { height: 150px; padding: 24px 48px; display: flex; justify-content: space-between; align-items: flex-start; }
-.crumb { border: none; background: none; font-size: 14px; color: var(--ink); padding: 0; }
-.crumb span { color: var(--ink); opacity: 0.8; }
-.band-right { display: flex; gap: 10px; align-items: center; }
-#saved-label { font-size: 13px; color: var(--ink); opacity: 0.7; }
-
-.script-layout { display: grid; max-width: 760px; padding: 32px 48px 48px; }
-.script-main { max-width: 720px; }
-#script-title { width: 100%; border: none; background: transparent; resize: none; overflow: hidden; font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 48px; line-height: 1.1; color: var(--sidebar); padding: 0; margin: 4px 0 16px; }
-#script-title:focus, .script-main textarea:focus { outline: none; }
-.section-label { font-family: "DM Sans", sans-serif; font-style: normal; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 500; margin: 32px 0 10px; display: flex; align-items: baseline; gap: 10px; }
-.section-label i { font-family: "Fraunces", Georgia, serif; font-size: 22px; color: var(--blossom); font-weight: 400; letter-spacing: 0; }
-.script-main textarea:not(#script-title) { width: 100%; border: none; background: transparent; resize: vertical; line-height: 1.6; padding: 4px 0; }
-.hook-box { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 24px !important; border-left: 3px solid var(--blossom) !important; padding-left: 16px !important; }
-.body-box { font-size: 16px; }
-
-.tint-0 { background: #F6E3E2; } .tint-1 { background: #EEE9E3; } .tint-2 { background: #DEDBC8; } .tint-3 { background: #EDD3D2; } .tint-4 { background: #F6E3E2; }
 
 /* ---------- Tools drawer ---------- */
 #drawer-shade { position: fixed; inset: 0; background: rgba(51, 50, 31, 0.25); }
@@ -142,7 +99,6 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .board-actions { display: flex; gap: 10px; }
 .board-actions label { cursor: pointer; }
 .section-title { font-size: 26px; font-weight: 400; color: var(--sidebar); }
-.ideas-title { margin: 40px 0 16px; }
 
 /* The cork: a warm brown base, plus lots of tiny dark and light speckles from repeating gradients */
 #corkboard {

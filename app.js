@@ -413,6 +413,7 @@ function changeText(amount) {
 
 // Fill in every number on the Growth page from the snapshots
 function renderGrowth() {
+  drawGrowthCharts(); // redraw the chart and sparklines (piece 4)
   // Today's month and year for the top line, e.g. "DECEMBER 2026 · THE GROWTH ISSUE"
   const month = new Date().toLocaleString("en", { month: "long", year: "numeric" });
   document.getElementById("growth-issue").textContent = month + " \u00B7 The growth issue";
@@ -507,6 +508,81 @@ document.getElementById("video-form").addEventListener("submit", (event) => {
 const growthNote = document.getElementById("growth-note");
 growthNote.value = localStorage.getItem("growthNote") || "";
 growthNote.addEventListener("input", () => localStorage.setItem("growthNote", growthNote.value));
+
+// ===================== Growth chart =====================
+// An SVG is a drawing made of shapes. We build the shapes with code.
+// The box is measured in "units": (0, 0) is the TOP-left corner, and y goes DOWN.
+
+// Make an SVG shape, e.g. svgShape("path", { d: "M 0 0 L 10 10", stroke: "red" })
+function svgShape(tag, attributes) {
+  const shape = document.createElementNS("http://www.w3.org/2000/svg", tag); // SVG shapes need this special "namespace"
+  for (const name in attributes) shape.setAttribute(name, attributes[name]);
+  return shape;
+}
+
+// Turn a list of numbers into points that fit inside a box.
+// The smallest number sits at the bottom, the biggest at the top.
+function toPoints(values, width, height, low, high, padding) {
+  const range = high - low || 1; // "|| 1" avoids dividing by 0 if every number is the same
+  return values.map((value, i) => ({
+    x: padding + (i / (values.length - 1)) * (width - padding * 2),
+    y: height - padding - ((value - low) / range) * (height - padding * 2),
+  }));
+}
+
+// Join points into path instructions: "M" = move the pen here, "L" = draw a line to here
+function pathFrom(points) {
+  return points.map((p, i) => (i === 0 ? "M " : "L ") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
+}
+
+// The big chart: TikTok line in Blossom with a soft pink fill under it, Instagram line in Meadow
+function drawChart() {
+  const svg = document.getElementById("growth-chart");
+  svg.innerHTML = ""; // wipe the old drawing first
+  const W = 400, H = 200, PAD = 14;
+
+  if (snapshots.length < 2) {
+    svg.appendChild(svgShape("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "chart-empty" }))
+       .textContent = "Log your numbers twice to see a chart";
+    return;
+  }
+
+  const tiktok = snapshots.map((s) => s.tiktok);
+  const instagram = snapshots.map((s) => s.instagram);
+  // Both lines share one scale, so you can compare them fairly
+  const low = Math.min(...tiktok, ...instagram);
+  const high = Math.max(...tiktok, ...instagram);
+
+  const tikPoints = toPoints(tiktok, W, H - 20, low, high, PAD);
+  const igPoints = toPoints(instagram, W, H - 20, low, high, PAD);
+
+  // The fill: the TikTok line, then down to the bottom, back to the start ("Z" closes the shape)
+  const bottom = H - 20 - PAD;
+  const fill = pathFrom(tikPoints) + " L " + tikPoints[tikPoints.length - 1].x + " " + bottom + " L " + tikPoints[0].x + " " + bottom + " Z";
+  svg.appendChild(svgShape("path", { d: fill, fill: "rgba(236, 196, 195, 0.55)" }));
+  svg.appendChild(svgShape("path", { d: pathFrom(igPoints), fill: "none", stroke: "#928E5E", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  svg.appendChild(svgShape("path", { d: pathFrom(tikPoints), fill: "none", stroke: "#B97D7B", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+
+  // Dates under both ends of the chart
+  const short = (date) => new Date(date + "T12:00").toLocaleDateString("en", { month: "short", day: "numeric" });
+  svg.appendChild(svgShape("text", { x: PAD, y: H - 2, class: "chart-date" })).textContent = short(snapshots[0].date);
+  svg.appendChild(svgShape("text", { x: W - PAD, y: H - 2, "text-anchor": "end", class: "chart-date" })).textContent = short(snapshots[snapshots.length - 1].date);
+}
+
+// The tiny line under each platform's number
+function drawSparkline(id, values, color) {
+  const svg = document.getElementById(id);
+  svg.innerHTML = "";
+  if (values.length < 2) return;
+  const points = toPoints(values, 200, 40, Math.min(...values), Math.max(...values), 3);
+  svg.appendChild(svgShape("path", { d: pathFrom(points), fill: "none", stroke: color, "stroke-width": 2, "stroke-linecap": "round" }));
+}
+
+function drawGrowthCharts() {
+  drawChart();
+  drawSparkline("tiktok-spark", snapshots.map((s) => s.tiktok), "#B97D7B");
+  drawSparkline("instagram-spark", snapshots.map((s) => s.instagram), "#928E5E");
+}
 
 // ===================== Start =====================
 renderPins();

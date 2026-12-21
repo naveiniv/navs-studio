@@ -244,3 +244,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .video-form { display: flex; gap: 6px; }
 .video-form input { min-width: 0; flex: 1; border: 1px solid var(--fog); border-radius: 999px; padding: 7px 12px; background: var(--cream); font-size: 13px; }
 .video-form input[type="number"] { flex: 0 0 80px; }
+
+/* Chart text */
+.chart-date { font-size: 11px; fill: var(--meadow); }
+.chart-empty { font-family: "Caveat", cursive; font-size: 22px; fill: var(--meadow); }

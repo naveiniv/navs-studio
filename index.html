@@ -6,7 +6,7 @@
   <title>Nav's Studio</title>
   <!-- Load the fonts from Google Fonts: Fraunces (headings) and DM Sans (everything else) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,600;1,400;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,600;1,400;1,600&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
   <link rel="stylesheet" href="style.css">
 </head>
@@ -71,9 +71,72 @@
 
     <!-- ================= GROWTH TAB ================= -->
     <section id="growth" class="panel">
-      <p class="eyebrow">Coming soon</p>
-      <h2 class="page-title">Growth</h2>
-      <p>Track your TikTok and Instagram followers.</p>
+      <!-- Top line, like the top of a magazine page -->
+      <p class="eyebrow mag-eyebrow" id="growth-issue">The growth issue</p>
+
+      <!-- HERO: your total followers, really big -->
+      <div class="mag-hero">
+        <p class="mag-total" id="total-followers">0</p>
+        <div class="mag-hero-text">
+          <p class="mag-sub">followers across TikTok + Instagram</p>
+          <p class="mag-quote" id="growth-quote">Log your first numbers below.</p>
+        </div>
+        <!-- Round tilted sticker: how much you grew since last time -->
+        <div class="mag-sticker">
+          <b id="growth-percent">+0%</b>
+          <span id="growth-since">since last time</span>
+        </div>
+      </div>
+
+      <!-- THREE COLUMNS, split by thin lines -->
+      <div class="mag-columns">
+
+        <!-- Column 1: each platform on its own -->
+        <div class="mag-col">
+          <div class="platform">
+            <p class="mag-label">TikTok</p>
+            <p class="platform-number"><span id="tiktok-count">0</span> <small class="change tiktok" id="tiktok-change"></small></p>
+            <svg class="sparkline" id="tiktok-spark" viewBox="0 0 200 40"></svg>
+          </div>
+          <div class="platform">
+            <p class="mag-label">Instagram</p>
+            <p class="platform-number"><span id="instagram-count">0</span> <small class="change instagram" id="instagram-change"></small></p>
+            <svg class="sparkline" id="instagram-spark" viewBox="0 0 200 40"></svg>
+          </div>
+        </div>
+
+        <!-- Column 2: the big chart, plus a sticky note you can write on -->
+        <div class="mag-col">
+          <p class="mag-label">The chart</p>
+          <h3 class="mag-headline">Slow and steady, then whoosh.</h3>
+          <svg class="growth-chart" id="growth-chart" viewBox="0 0 400 200"></svg>
+          <div class="chart-note">
+            <span class="tape"></span>
+            <textarea id="growth-note" placeholder="Write a win here..."></textarea>
+          </div>
+        </div>
+
+        <!-- Column 3: your best videos this month -->
+        <div class="mag-col">
+          <p class="mag-label">Top 3 this month</p>
+          <ol class="top-videos" id="top-videos"></ol>
+          <!-- Add a video: its title and how many views it got -->
+          <form id="video-form" class="video-form">
+            <input id="video-title" type="text" placeholder="Video title" required>
+            <input id="video-views" type="number" min="0" placeholder="Views" required>
+            <button type="submit" class="round-btn" aria-label="Add video">+</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- LOG FORM: where you type in your numbers -->
+      <form id="growth-form" class="growth-form">
+        <h3>Log your numbers</h3>
+        <label>Date <input id="log-date" type="date" required></label>
+        <label>TikTok followers <input id="log-tiktok" type="number" min="0" required></label>
+        <label>Instagram followers <input id="log-instagram" type="number" min="0" required></label>
+        <button type="submit" class="primary-btn">Save</button>
+      </form>
     </section>
 
     <!-- ================= EDITOR TAB ================= -->

@@ -255,3 +255,7 @@ body.legal { display: block; }
 .legal-page { max-width: 680px; margin: 0 auto; padding: 56px 24px; line-height: 1.6; }
 .legal-page h2 { font-size: 24px; font-weight: 400; color: var(--sidebar); margin: 28px 0 6px; }
 .legal-page a { color: var(--blossom); }
+
+/* Connect TikTok row */
+.connect-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+.connect-row .pill-btn { border: 1px solid var(--blossom); color: var(--blossom); }

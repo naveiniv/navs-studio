@@ -584,8 +584,129 @@ function drawGrowthCharts() {
   drawSparkline("instagram-spark", snapshots.map((s) => s.instagram), "#928E5E");
 }
 
+// ===================== Connect TikTok =====================
+// The address of your little Cloudflare server (it holds the secret, this file doesn't)
+const TIKTOK_SERVER = "https://navs-studio-tiktok.vnaveini.workers.dev";
+
+// Your TikTok "visitor pass" is saved in the browser:
+//   { access_token, refresh_token, expires_at, name }
+let tiktokAuth = JSON.parse(localStorage.getItem("tiktokAuth")) || null;
+const tiktokButton = document.getElementById("tiktok-connect");
+const tiktokStatus = document.getElementById("tiktok-status");
+
+// Talk to one of the server's "doors" (/login-url, /token, /refresh, /stats)
+async function askServer(door, data) {
+  const response = await fetch(TIKTOK_SERVER + door, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return response.json(); // "await" = wait for the answer before moving on
+}
+
+// Save the tokens TikTok gave us, and work out when the pass runs out
+function saveTokens(tokens) {
+  tiktokAuth = {
+    ...tiktokAuth,
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    expires_at: Date.now() + tokens.expires_in * 1000, // expires_in is in seconds; Date.now() is in milliseconds
+  };
+  localStorage.setItem("tiktokAuth", JSON.stringify(tiktokAuth));
+}
+
+function showTikTokStatus(text) {
+  tiktokButton.textContent = tiktokAuth ? "Disconnect" : "Connect TikTok";
+  tiktokStatus.textContent = text || "";
+}
+
+// STEP 1: click Connect -> go to TikTok's login page
+async function connectTikTok() {
+  const state = Math.random().toString(36).slice(2); // a random word, e.g. "k3j9x2"
+  sessionStorage.setItem("tiktokState", state);        // remember it until we come back
+  const answer = await askServer("/login-url", { state: state });
+  window.location.href = answer.url;                  // leave our site and open TikTok
+}
+
+// STEP 2: TikTok sends us back with ?code=...&state=... in the address bar
+async function finishTikTokLogin() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  if (!code) return; // normal visit, nothing to do
+
+  window.history.replaceState({}, "", window.location.pathname); // tidy the address bar
+  document.querySelector('[data-tab="growth"]').click();          // jump to the Growth tab
+
+  if (params.get("state") !== sessionStorage.getItem("tiktokState")) {
+    showTikTokStatus("Login didn't match. Try again.");
+    return;
+  }
+  const tokens = await askServer("/token", { code: code }); // swap the one-time code for a pass
+  if (!tokens.access_token) {
+    showTikTokStatus("TikTok said no: " + (tokens.error_description || tokens.error || "unknown error"));
+    return;
+  }
+  saveTokens(tokens);
+  await syncTikTok();
+}
+
+// STEP 3: get your stats and put them on the page
+async function syncTikTok() {
+  if (!tiktokAuth) return showTikTokStatus();
+  showTikTokStatus("Syncing...");
+
+  // Pass expired? Get a fresh one first (no login needed)
+  if (Date.now() > tiktokAuth.expires_at - 60000) {
+    const tokens = await askServer("/refresh", { refresh_token: tiktokAuth.refresh_token });
+    if (!tokens.access_token) {
+      tiktokAuth = null;
+      localStorage.removeItem("tiktokAuth");
+      return showTikTokStatus("Please connect again.");
+    }
+    saveTokens(tokens);
+  }
+
+  const stats = await askServer("/stats", { access_token: tiktokAuth.access_token });
+  if (!stats.user) return showTikTokStatus("Couldn't load stats right now.");
+
+  // Today's snapshot: TikTok from the API, Instagram stays what you typed last
+  const latest = snapshots[snapshots.length - 1];
+  const todays = snapshots.find((s) => s.date === today());
+  const snapshot = { date: today(), tiktok: stats.user.follower_count, instagram: todays ? todays.instagram : latest ? latest.instagram : 0 };
+  snapshots = snapshots.filter((s) => s.date !== snapshot.date).concat(snapshot);
+  snapshots.sort((a, b) => a.date.localeCompare(b.date));
+  saveGrowth();
+
+  // Your TikTok videos replace the TikTok ones in "Top 3" (videos you typed in yourself stay)
+  topVideos = topVideos.filter((v) => v.source !== "tiktok").concat(
+    stats.videos.map((v) => ({ title: v.title || v.video_description || "Untitled", views: v.view_count, source: "tiktok" }))
+  );
+  saveVideos();
+
+  tiktokAuth.name = stats.user.display_name;
+  localStorage.setItem("tiktokAuth", JSON.stringify(tiktokAuth));
+  renderGrowth();
+  renderVideos();
+  showTikTokStatus("Connected as " + stats.user.display_name + " \u00B7 synced just now");
+}
+
+// One button: Connect when you're not connected, Disconnect when you are
+tiktokButton.addEventListener("click", () => {
+  if (tiktokAuth) {
+    tiktokAuth = null;
+    localStorage.removeItem("tiktokAuth");
+    showTikTokStatus("Disconnected.");
+  } else {
+    connectTikTok().catch(offline);
+  }
+});
+
 // ===================== Start =====================
 renderPins();
 renderComments();
 renderGrowth();
 renderVideos();
+// Coming back from TikTok's login page? Finish logging in. Otherwise, if you're connected, refresh your numbers.
+const offline = () => showTikTokStatus("Couldn't reach the TikTok server.");
+if (new URLSearchParams(window.location.search).has("code")) finishTikTokLogin().catch(offline);
+else syncTikTok().catch(offline);

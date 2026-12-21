@@ -385,6 +385,131 @@ document.getElementById("sticker-btn").addEventListener("click", () => {
   stickerTray.hidden = !stickerTray.hidden;
 });
 
+// ===================== Growth =====================
+// Each time you log your numbers we save one "snapshot":
+//   { date: "2026-12-20", tiktok: 1200, instagram: 800 }
+// All snapshots live in a list, saved in the browser under the name "growth".
+let snapshots = JSON.parse(localStorage.getItem("growth")) || [];
+let topVideos = JSON.parse(localStorage.getItem("topVideos")) || [];
+
+function saveGrowth() {
+  localStorage.setItem("growth", JSON.stringify(snapshots));
+}
+function saveVideos() {
+  localStorage.setItem("topVideos", JSON.stringify(topVideos));
+}
+
+// Turn 12345 into "12,345" so big numbers are easy to read
+function nice(number) {
+  return number.toLocaleString();
+}
+
+// Show a change like "↑ 186" (or "↓ 12" if it went down)
+function changeText(amount) {
+  if (amount > 0) return "\u2191 " + nice(amount);
+  if (amount < 0) return "\u2193 " + nice(-amount);
+  return "";
+}
+
+// Fill in every number on the Growth page from the snapshots
+function renderGrowth() {
+  // Today's month and year for the top line, e.g. "DECEMBER 2026 · THE GROWTH ISSUE"
+  const month = new Date().toLocaleString("en", { month: "long", year: "numeric" });
+  document.getElementById("growth-issue").textContent = month + " \u00B7 The growth issue";
+
+  if (snapshots.length === 0) return; // nothing logged yet, keep the zeros
+
+  const latest = snapshots[snapshots.length - 1];             // the newest snapshot
+  const before = snapshots[snapshots.length - 2] || latest;    // the one before it (or the same one if there's only one)
+
+  const total = latest.tiktok + latest.instagram;
+  const totalBefore = before.tiktok + before.instagram;
+  const gained = total - totalBefore;
+
+  document.getElementById("total-followers").textContent = nice(total);
+  document.getElementById("tiktok-count").textContent = nice(latest.tiktok);
+  document.getElementById("instagram-count").textContent = nice(latest.instagram);
+  document.getElementById("tiktok-change").textContent = changeText(latest.tiktok - before.tiktok);
+  document.getElementById("instagram-change").textContent = changeText(latest.instagram - before.instagram);
+
+  // The round sticker: growth in % since the last snapshot
+  const percent = totalBefore > 0 ? Math.round((gained / totalBefore) * 100) : 0;
+  document.getElementById("growth-percent").textContent = (percent >= 0 ? "+" : "") + percent + "%";
+
+  // The pink quote changes depending on how you did
+  let quote = "Log again next week to see your growth.";
+  if (snapshots.length > 1 && gained > 0) quote = "\u201C+" + nice(gained) + " since last time. Keep going.\u201D";
+  if (snapshots.length > 1 && gained <= 0) quote = "\u201CQuiet week. Post the thing anyway.\u201D";
+  document.getElementById("growth-quote").textContent = quote;
+}
+
+// Top 3 videos: sort by views (biggest first) and show only the first 3
+function renderVideos() {
+  const list = document.getElementById("top-videos");
+  list.innerHTML = "";
+  const best = [...topVideos].sort((a, b) => b.views - a.views).slice(0, 3);
+  best.forEach((video, index) => {
+    const li = make("li");
+    const text = make("div");
+    text.append(make("p", "video-title", video.title), make("p", "video-views", nice(video.views) + " views"));
+    li.append(
+      make("div", "mini-polaroid cover-" + index),
+      text,
+      makeButton("\u00D7", () => {
+        topVideos = topVideos.filter((other) => other !== video);
+        saveVideos();
+        renderVideos();
+      }, "text-btn")
+    );
+    list.appendChild(li);
+  });
+}
+
+// Today's date as "2026-12-20" (the format a date box uses), in your own time zone
+function today() {
+  const now = new Date();
+  return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+}
+
+// SAVE button on the log form
+const logDate = document.getElementById("log-date");
+logDate.value = today(); // start the date box on today
+
+document.getElementById("growth-form").addEventListener("submit", (event) => {
+  event.preventDefault(); // stop the page from reloading (that's what forms do by default)
+  const snapshot = {
+    date: logDate.value,
+    tiktok: Number(document.getElementById("log-tiktok").value),       // inputs give text, Number() turns it into a number
+    instagram: Number(document.getElementById("log-instagram").value),
+  };
+  snapshots = snapshots.filter((other) => other.date !== snapshot.date); // logging the same day twice replaces it
+  snapshots.push(snapshot);
+  snapshots.sort((a, b) => a.date.localeCompare(b.date)); // keep them in date order, oldest first
+  saveGrowth();
+  renderGrowth();
+  event.target.reset();
+  logDate.value = today();
+});
+
+// + button for top videos
+document.getElementById("video-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  topVideos.push({
+    title: document.getElementById("video-title").value.trim(),
+    views: Number(document.getElementById("video-views").value),
+  });
+  saveVideos();
+  renderVideos();
+  event.target.reset();
+});
+
+// The sticky note on the chart saves as you type
+const growthNote = document.getElementById("growth-note");
+growthNote.value = localStorage.getItem("growthNote") || "";
+growthNote.addEventListener("input", () => localStorage.setItem("growthNote", growthNote.value));
+
 // ===================== Start =====================
 renderPins();
 renderComments();
+renderGrowth();
+renderVideos();

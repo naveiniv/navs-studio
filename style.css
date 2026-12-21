@@ -248,3 +248,10 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 /* Chart text */
 .chart-date { font-size: 11px; fill: var(--meadow); }
 .chart-empty { font-family: "Caveat", cursive; font-size: 22px; fill: var(--meadow); }
+
+/* ---------- Terms and privacy pages ---------- */
+/* These pages have no sidebar, so the body is a normal single column */
+body.legal { display: block; }
+.legal-page { max-width: 680px; margin: 0 auto; padding: 56px 24px; line-height: 1.6; }
+.legal-page h2 { font-size: 24px; font-weight: 400; color: var(--sidebar); margin: 28px 0 6px; }
+.legal-page a { color: var(--blossom); }

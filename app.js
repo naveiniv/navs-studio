@@ -374,7 +374,8 @@ document.getElementById("photo-input").addEventListener("change", (event) => {
 
 // ===================== Stickers =====================
 // The sticker pictures live in the assets/stickers folder
-const STICKERS = ["butterfly-pink", "dragonfly-pink", "flowers", "moth", "butterfly-green", "dragonfly-floral", "butterfly-gold", "bunny-matcha", "strawberry-fawn"];
+const STICKERS = ["butterfly-pink", "dragonfly-pink", "flowers", "moth", "butterfly-green", "dragonfly-floral", "butterfly-gold", "bunny-matcha", "strawberry-fawn",
+  "cute-strawberries", "cute-bouquet", "cute-film", "cute-drink", "cute-letters", "cute-sandals", "cute-camera", "cute-keys", "cute-pen"];
 const stickerFile = (name) => "assets/stickers/" + name + ".png";
 
 // The very first time, scatter the stickers around the edges of the board
@@ -1187,7 +1188,7 @@ function drawChart() {
   }
   if (snapshots.length === 1) {
     // Day one: just one dot, and a promise of more
-    svg.appendChild(svgShape("circle", { cx: W / 2, cy: H / 2 - 20, r: 6, fill: "#B97D7B" }));
+    svg.appendChild(svgShape("circle", { cx: W / 2, cy: H / 2 - 20, r: 6, fill: "#9B6B78" }));
     svg.appendChild(svgShape("text", { x: W / 2, y: H / 2 + 20, "text-anchor": "middle", class: "chart-empty" }))
        .textContent = "Day 1! A new dot appears each day you sync.";
     return;
@@ -1210,11 +1211,11 @@ function drawChart() {
   // The fill: the TikTok line, then down to the bottom, back to the start ("Z" closes the shape)
   const bottom = H - 20 - PAD;
   const fill = pathFrom(tikPoints) + " L " + tikPoints[tikPoints.length - 1].x + " " + bottom + " L " + tikPoints[0].x + " " + bottom + " Z";
-  svg.appendChild(svgShape("path", { d: fill, fill: "rgba(236, 196, 195, 0.55)" }));
-  svg.appendChild(svgShape("path", { d: pathFrom(tikPoints), fill: "none", stroke: "#B97D7B", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  svg.appendChild(svgShape("path", { d: fill, fill: "rgba(201, 154, 158, 0.3)" }));
+  svg.appendChild(svgShape("path", { d: pathFrom(tikPoints), fill: "none", stroke: "#9B6B78", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
   // A dot on the newest TikTok point, so "today" stands out
   const last = tikPoints[tikPoints.length - 1];
-  svg.appendChild(svgShape("circle", { cx: last.x, cy: last.y, r: 5, fill: "#B97D7B" }));
+  svg.appendChild(svgShape("circle", { cx: last.x, cy: last.y, r: 5, fill: "#9B6B78" }));
 
   // Dates under both ends of the chart
   svg.appendChild(svgShape("text", { x: LEFT + PAD, y: H - 2, class: "chart-date" })).textContent = short(snapshots[0].date);
@@ -1241,7 +1242,7 @@ function drawViewsChart(svg) {
     const height = (video.views / most) * (BOTTOM - PAD - 14); // tallest bar = most views
     const x = PAD + i * slot + slot * 0.15;
     const bar = svgShape("rect", { x: x, y: BOTTOM - height, width: slot * 0.7, height: height, rx: 4,
-                                   fill: video.views === most ? "#B97D7B" : "#ECC4C3" });
+                                   fill: video.views === most ? "#9B6B78" : "#E9CFCF" });
     // Hovering a bar shows its title and views (the browser's little tooltip)
     bar.appendChild(svgShape("title", {})).textContent = video.title + " \u00B7 " + nice(video.views) + " views";
     svg.appendChild(bar);
@@ -1275,7 +1276,7 @@ function drawSparkline(id, values, color) {
 
 function drawGrowthCharts() {
   drawChart();
-  drawSparkline("tiktok-spark", snapshots.map((s) => s.tiktok), "#B97D7B");
+  drawSparkline("tiktok-spark", snapshots.map((s) => s.tiktok), "#9B6B78");
 }
 
 // ===================== Connect TikTok =====================

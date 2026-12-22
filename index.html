@@ -88,8 +88,28 @@
         </div>
       </div>
 
-      <!-- THREE COLUMNS, split by thin lines -->
-      <div class="mag-columns">
+      <!-- WHAT TO FILM NEXT: which themes work, and your standout videos -->
+      <div class="mag-columns insights">
+        <div class="mag-col">
+          <p class="mag-label">What's working</p>
+          <h3 class="mag-headline" id="film-next">Make more of the top one.</h3>
+          <div id="theme-bars"></div>
+        </div>
+        <div class="mag-col">
+          <p class="mag-label">Your videos</p>
+          <p class="hint">Names come from the words on each video. Click the cover to play it.</p>
+          <ol class="video-list" id="top-videos"></ol>
+          <!-- Add a video by hand (for Instagram, or anything TikTok doesn't send) -->
+          <form id="video-form" class="video-form">
+            <input id="video-title" type="text" placeholder="Video name" required>
+            <input id="video-views" type="number" min="0" placeholder="Views" required>
+            <button type="submit" class="round-btn" aria-label="Add video">+</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- FOLLOWERS: each platform, then the chart -->
+      <div class="mag-columns followers">
 
         <!-- Column 1: each platform on its own -->
         <div class="mag-col">
@@ -122,17 +142,6 @@
           <svg class="growth-chart" id="growth-chart" viewBox="0 0 400 200"></svg>
         </div>
 
-        <!-- Column 3: your best videos this month -->
-        <div class="mag-col">
-          <p class="mag-label">Top 3 this month</p>
-          <ol class="top-videos" id="top-videos"></ol>
-          <!-- Add a video: its title and how many views it got -->
-          <form id="video-form" class="video-form">
-            <input id="video-title" type="text" placeholder="Video title" required>
-            <input id="video-views" type="number" min="0" placeholder="Views" required>
-            <button type="submit" class="round-btn" aria-label="Add video">+</button>
-          </form>
-        </div>
       </div>
 
       <!-- LOG FORM: where you type in your numbers -->

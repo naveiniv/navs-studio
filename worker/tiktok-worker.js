@@ -67,6 +67,61 @@ async function getStats(accessToken) {
   return { user: user.data && user.data.user, videos: (videos.data && videos.data.videos) || [], error: user.error };
 }
 
+// ---------------------------------------------------------------------
+// Reading the text on a video's cover with AI
+// ---------------------------------------------------------------------
+// Cloudflare has free AI models ("Workers AI"). This one can look at a
+// picture and describe it. Turn it on in the Cloudflare dashboard:
+// Settings > Bindings > Add > Workers AI, variable name: AI
+const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+const THEMES = ["Parents & family", "Hot takes", "Uni life", "Day in my life", "Other"];
+// If the AI can't tell, it says "Unknown" and the app leaves that video out of the averages
+
+// Turn a picture's raw bytes into text ("base64"), so we can hand it to the AI
+function toBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+}
+
+async function readCover(env, imageUrl, caption) {
+  const picture = await fetch(imageUrl);
+  if (!picture.ok) return { error: "Couldn't download the cover" };
+  const bytes = new Uint8Array(await picture.arrayBuffer());
+  const image = "data:image/jpeg;base64," + toBase64(bytes);
+
+  const messages = [
+    { role: "system", content: "You read TikTok video covers. Answer with JSON only." },
+    { role: "user", content:
+        "This is the cover of a TikTok video. 1) Copy the main on-screen text exactly (empty string if there is none). " +
+        "2) Pick the theme that fits best from this list: " + THEMES.join(", ") + ". " +
+        "Use the on-screen text, what you see in the picture, and the caption: " + JSON.stringify(caption || "") + ". " +
+        'If you really can\'t tell, use "Unknown". ' +
+        'Answer only like this: {"text": "...", "theme": "..."}' },
+  ];
+  const ask = () => env.AI.run(VISION_MODEL, { messages, image, max_tokens: 120 });
+
+  let result;
+  try {
+    result = await ask();
+  } catch (error) {
+    // The very first time, Meta (who made the model) asks us to agree to their license
+    if (!String(error).toLowerCase().includes("agree")) throw error;
+    await env.AI.run(VISION_MODEL, { prompt: "agree" });
+    result = await ask();
+  }
+
+  // The AI answers in words; find the {...} part and read it
+  const match = String(result.response || "").match(/\{[\s\S]*\}/);
+  if (!match) return { text: "", theme: "Unknown" };
+  try {
+    const found = JSON.parse(match[0]);
+    return { text: String(found.text || "").trim(), theme: THEMES.includes(found.theme) ? found.theme : "Unknown" };
+  } catch (error) {
+    return { text: "", theme: "Unknown" };
+  }
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -104,6 +159,12 @@ export default {
     // Fetch your follower count and video stats
     if (path === "/stats") {
       return reply(await getStats(body.access_token));
+    }
+
+    // Read the on-screen text of one video cover
+    if (path === "/read") {
+      if (!env.AI) return reply({ error: "Workers AI isn't turned on yet (add the AI binding)" }, 500);
+      return reply(await readCover(env, body.image_url, body.caption));
     }
 
     return reply({ error: "Not found" }, 404);

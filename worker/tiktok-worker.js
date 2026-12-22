@@ -57,7 +57,7 @@ async function getStats(accessToken) {
   const user = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=" + userFields, { headers: auth }).then((r) => r.json());
 
   // 2) Your latest videos with their views (up to 20)
-  const videoFields = "id,title,video_description,view_count,like_count,cover_image_url,embed_link,share_url,create_time";
+  const videoFields = "id,title,video_description,view_count,like_count,comment_count,share_count,cover_image_url,embed_link,share_url,create_time";
   const videos = await fetch("https://open.tiktokapis.com/v2/video/list/?fields=" + videoFields, {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },
@@ -327,6 +327,33 @@ async function articleIdeas(env, link) {
   };
 }
 
+// ---------------------------------------------------------------------
+// Growth coach: answers questions using ONLY your real numbers
+// ---------------------------------------------------------------------
+// The website does all the maths (averages, rankings) and sends the results here as "facts".
+// AI models are bad at maths, so the AI only explains numbers it's given, it never calculates.
+async function coachAnswer(env, question, facts, history) {
+  const messages = [
+    { role: "system", content:
+        "You are a friendly, direct growth coach for a university student TikTok creator in Ontario. " +
+        "Answer ONLY from the FACTS below, which were calculated from their real TikTok data. Rules: " +
+        "1) Never invent numbers, reasons, or data that aren't in the facts. " +
+        "2) Don't do new maths; use the numbers as given. " +
+        "3) If the facts can't answer the question (for example watch time, saves, or audience details, which the app doesn't have), say so plainly and suggest what they could check in TikTok itself. " +
+        "4) When a group has few videos, say the result is only a hint. " +
+        "5) Keep it under 120 words, casual, and end with one concrete next step. Address them as \"you\". " +
+        "FACTS: " + JSON.stringify(facts) },
+  ];
+  // The last few messages, so follow-up questions make sense
+  (Array.isArray(history) ? history.slice(-6) : []).forEach((m) => {
+    if ((m.role === "user" || m.role === "assistant") && typeof m.text === "string") messages.push({ role: m.role, content: m.text.slice(0, 1000) });
+  });
+  messages.push({ role: "user", content: String(question).slice(0, 500) });
+  const result = await env.AI.run(IDEA_MODEL, { messages, max_tokens: 350 });
+  const answer = typeof result.response === "string" ? result.response : JSON.stringify(result.response);
+  return { answer: answer.trim() };
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -378,6 +405,17 @@ export default {
 
     // Write 5 new hook ideas for your best theme
     // Turn the newest posts from your Substacks into hook ideas
+    // Growth coach
+    if (path === "/coach") {
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      if (!body.question) return reply({ error: "No question" }, 400);
+      try {
+        return reply(await coachAnswer(env, body.question, body.facts || {}, body.history));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
+    }
+
     // Ideas from one article link
     if (path === "/article") {
       if (!env.AI) return reply({ error: "no-ai" }, 500);

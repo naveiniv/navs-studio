@@ -41,7 +41,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .tab:hover { background: rgba(255, 255, 255, 0.08); }
 .tab.active { background: var(--berry); color: var(--ink); font-weight: 500; }
 .icon { width: 18px; text-align: center; font-size: 14px; }
-.ai-box { margin-top: auto; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--berry); }
+.ai-box { margin-top: auto; text-align: left; cursor: pointer; font: inherit; font-size: 14px; transition: background 0.15s; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--berry); }
 .ai-box span { font-size: 12px; color: var(--fog); opacity: 0.8; }
 /* margin-top: auto above pushes the AI box and quote to the bottom of the sidebar */
 .quote { font-family: "Fraunces", Georgia, serif; font-style: italic; color: var(--fog); font-size: 15px; line-height: 1.4; margin: 20px 0 0; }
@@ -356,3 +356,22 @@ body.legal { display: block; }
 .idea-source:hover { text-decoration: underline; }
 .article-form { display: flex; gap: 8px; margin-top: 12px; max-width: 520px; }
 .article-form input { flex: 1; min-width: 0; border: 1px solid var(--fog); border-radius: 999px; padding: 8px 14px; background: #fff; font-size: 13px; }
+
+/* ---------- Growth coach ---------- */
+.ai-box:hover { background: rgba(255, 255, 255, 0.14); }
+#coach-shade { position: fixed; inset: 0; background: rgba(51, 50, 31, 0.25); z-index: 30; }
+#coach { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--paper); border-radius: 24px 0 0 24px;
+         padding: 28px; box-shadow: -10px 0 40px rgba(51, 50, 31, 0.15); z-index: 31; display: flex; flex-direction: column; gap: 14px; }
+#coach[hidden], #coach-shade[hidden] { display: none; }
+.coach-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.coach-head h2 { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 26px; margin: 4px 0 0; color: var(--sidebar); }
+#coach-close { font-size: 26px; }
+.coach-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.bubble { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+.bubble.assistant { background: var(--cream); border: 1px solid var(--fog); border-bottom-left-radius: 4px; align-self: flex-start; color: var(--ink); }
+.bubble.user { background: var(--blossom); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+.bubble.thinking { color: var(--meadow); font-style: italic; }
+.coach-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.coach-suggestions .chip { font-size: 12px; }
+.coach-form { display: flex; gap: 8px; }
+.coach-form input { flex: 1; min-width: 0; border: 1px solid var(--fog); border-radius: 999px; padding: 10px 16px; background: #fff; font-size: 14px; }

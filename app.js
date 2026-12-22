@@ -932,6 +932,131 @@ document.getElementById("article-form").addEventListener("submit", async (event)
   answer.ideas.forEach((idea) => substackIdeas.appendChild(makeIdeaCard(idea)));
 });
 
+// ===================== Growth coach =====================
+// Step 1: the app works out the facts (all the maths happens HERE, in normal code).
+// Step 2: the facts + your question go to the AI, which explains them in plain words.
+function per1000(count, views) {
+  return typeof count === "number" && views > 0 ? Math.round((count / views) * 1000 * 10) / 10 : null;
+}
+
+function coachFacts() {
+  const videos = topVideos.filter((v) => v.source === "tiktok");
+  const usual = usualViews();
+  const when = (v) => {
+    if (!v.postedAt) return null;
+    const d = new Date(v.postedAt);
+    return DAY_NAMES[d.getDay()].slice(0, -1) + " " + timeOfDay(d.getHours()).toLowerCase();
+  };
+  const describe = (v) => ({
+    name: videoName(v),
+    theme: v.theme || "unknown",
+    views: v.views,
+    times_usual: usual ? Math.round((v.views / usual) * 10) / 10 : null,
+    posted: when(v),
+    likes_per_1000_views: per1000(v.likes, v.views),
+    comments_per_1000_views: per1000(v.comments, v.views),
+    shares_per_1000_views: per1000(v.shares, v.views),
+  });
+  const sorted = [...videos].sort((a, b) => b.views - a.views);
+
+  // Themes, best first (same maths as "What's working")
+  const groups = {};
+  videos.forEach((v) => { if (THEMES.includes(v.theme)) (groups[v.theme] = groups[v.theme] || []).push(v.views); });
+  const themes = Object.keys(groups).map((theme) => ({
+    theme,
+    videos: groups[theme].length,
+    median_views: median(groups[theme]),
+    times_usual: usual ? Math.round((median(groups[theme]) / usual) * 10) / 10 : null,
+    enough_data: groups[theme].length >= MIN_VIDEOS,
+  })).sort((a, b) => b.median_views - a.median_views);
+
+  // Days and times (same maths as "Best time to post")
+  const days = {}, times = {};
+  videos.filter((v) => v.postedAt).forEach((v) => {
+    const d = new Date(v.postedAt);
+    (days[DAYS[d.getDay()]] = days[DAYS[d.getDay()]] || []).push(v.views);
+    (times[timeOfDay(d.getHours())] = times[timeOfDay(d.getHours())] || []).push(v.views);
+  });
+  const bestDay = bestGroup(DAYS, days);
+  const bestTime = bestGroup(TIMES, times);
+
+  const first = snapshots[0], last = snapshots[snapshots.length - 1];
+  return {
+    tiktok_followers_now: last ? last.tiktok : null,
+    follower_history: first && last && first !== last
+      ? { since: first.date, gained: last.tiktok - first.tiktok, days_tracked: snapshots.length }
+      : "Only one day of follower data so far",
+    videos_analysed: videos.length,
+    usual_views_median: usual,
+    best_videos: sorted.slice(0, 5).map(describe),
+    weakest_videos: sorted.slice(-3).reverse().map(describe),
+    themes_best_first: themes,
+    videos_without_theme: videos.filter((v) => !THEMES.includes(v.theme)).length,
+    best_day: bestDay ? DAY_NAMES[DAYS.indexOf(bestDay)] + " (" + days[bestDay].length + " videos)" : "not enough data yet",
+    best_time_of_day: bestTime ? bestTime + " (" + times[bestTime].length + " videos)" : "not enough data yet",
+    not_available: "watch time, average watch %, saves, audience age/location, traffic sources",
+  };
+}
+
+const coachPanel = document.getElementById("coach");
+const coachShade = document.getElementById("coach-shade");
+const coachMessages = document.getElementById("coach-messages");
+const coachInput = document.getElementById("coach-input");
+let coachHistory = []; // this chat's messages: { role: "user" or "assistant", text }
+
+function showCoach(open) {
+  coachPanel.hidden = !open;
+  coachShade.hidden = !open;
+  if (open) {
+    if (coachHistory.length === 0) addBubble("assistant", "Hi! I've looked at your last " + topVideos.filter((v) => v.source === "tiktok").length + " TikToks. Ask me anything about how they're doing.", false);
+    coachInput.focus();
+  }
+}
+
+// Add one chat bubble. save = remember it, so follow-up questions make sense
+function addBubble(role, text, save = true) {
+  const bubble = make("div", "bubble " + role, text);
+  coachMessages.appendChild(bubble);
+  coachMessages.scrollTop = coachMessages.scrollHeight; // scroll to the newest message
+  if (save) coachHistory.push({ role, text });
+  return bubble;
+}
+
+async function askCoach(question) {
+  if (topVideos.filter((v) => v.source === "tiktok").length === 0) {
+    addBubble("user", question);
+    addBubble("assistant", "Connect TikTok on the Growth page first, so I have real numbers to look at.", false);
+    return;
+  }
+  const history = coachHistory.slice(); // the chat so far, before this question
+  addBubble("user", question);
+  const thinking = addBubble("assistant thinking", "Looking at your numbers...", false);
+  let answer;
+  try {
+    answer = await askServer("/coach", { question, facts: coachFacts(), history });
+  } catch (error) {
+    answer = { error: "Couldn't reach your Cloudflare server. Check your internet and try again." };
+  }
+  thinking.remove();
+  if (answer.error === "no-ai") return addBubble("assistant", "The AI isn't turned on in Cloudflare yet. Add the Workers AI binding named AI.", false);
+  if (answer.error === "Not found") return addBubble("assistant", "Your Cloudflare server has the old code. Paste the new worker code in and click Deploy.", false);
+  if (answer.error) return addBubble("assistant", "Something went wrong: " + answer.error, false);
+  addBubble("assistant", answer.answer);
+}
+
+document.getElementById("coach-open").addEventListener("click", () => showCoach(true));
+document.getElementById("coach-close").addEventListener("click", () => showCoach(false));
+coachShade.addEventListener("click", () => showCoach(false));
+document.getElementById("coach-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const question = coachInput.value.trim();
+  coachInput.value = "";
+  if (question) askCoach(question);
+});
+document.querySelectorAll("#coach-suggestions .chip").forEach((chip) => {
+  chip.addEventListener("click", () => askCoach(chip.textContent));
+});
+
 // Ask the server's AI to read each new cover. Each video is read only once.
 async function readNewCovers() {
   // readVersion 2: covers read before a bug fix get one more try
@@ -1261,6 +1386,9 @@ async function syncTikTok() {
       id: v.id,
       title: v.title || v.video_description || "Untitled",
       views: v.view_count,
+      likes: v.like_count,          // likes, comments and shares: how people reacted
+      comments: v.comment_count,
+      shares: v.share_count,
       source: "tiktok",
       cover: v.cover_image_url,   // the video's thumbnail picture
       embed: v.embed_link,        // TikTok's player for this video

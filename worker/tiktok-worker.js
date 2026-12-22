@@ -185,12 +185,23 @@ function tagText(xml, tag) {
     .trim();
 }
 
+// Find a picture's web address: the post's main image ("enclosure"),
+// or else the first picture inside the post. Only https pictures.
+function pictureOf(xml) {
+  const enclosure = xml.match(/<enclosure[^>]*url="([^"]+)"[^>]*>/);
+  const inPost = xml.match(/<img[^>]*src="([^"]+)"/);
+  const url = (enclosure && enclosure[1]) || (inPost && inPost[1]) || "";
+  return url.startsWith("https://") ? url.replace(/&amp;/g, "&") : "";
+}
+
 // Download one feed and return its 3 newest posts
 async function readFeed(address) {
   const response = await fetch(address, { headers: { "User-Agent": "NavsStudio/1.0 (personal RSS reader)" } });
   if (!response.ok) throw new Error("Substack answered " + response.status + " " + response.statusText);
   const xml = await response.text();
-  const source = tagText(xml.split("<item")[0], "title");
+  const top = xml.split("<item")[0];          // the part before the posts: the newsletter's own info
+  const source = tagText(top, "title");
+  const logo = (top.match(/<image>[\s\S]*?<url>([^<]+)<\/url>/) || [])[1] || ""; // the newsletter's picture
   const items = xml.split("<item").slice(1, 4);
   if (items.length === 0) throw new Error("No posts found in this feed");
   return items.map((item) => ({
@@ -198,6 +209,8 @@ async function readFeed(address) {
     title: tagText(item, "title"),
     link: tagText(item, "link"),
     summary: tagText(item, "description").slice(0, 400),
+    picture: pictureOf(item),
+    logo: logo.startsWith("https://") ? logo : "",
   }));
 }
 
@@ -230,7 +243,7 @@ async function substackIdeas(env, feeds) {
   let hooks = readAnswer(result.response, "[", "]");
   if (hooks && !Array.isArray(hooks)) hooks = hooks.hooks || hooks.ideas || Object.values(hooks)[0];
   if (!Array.isArray(hooks)) return { ideas: [], errors: errors.concat({ feed: "AI", error: "The AI's answer wasn't readable" }) };
-  const ideas = posts.map((post, i) => ({ idea: String(hooks[i] || ""), title: post.title, link: post.link, source: post.source }))
+  const ideas = posts.map((post, i) => ({ idea: String(hooks[i] || ""), title: post.title, link: post.link, source: post.source, picture: post.picture, logo: post.logo }))
                      .filter((idea) => idea.idea);
   return { ideas, errors };
 }

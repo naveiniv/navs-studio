@@ -867,25 +867,47 @@ substackButton.addEventListener("click", async () => {
   if (!answer.ideas || answer.ideas.length === 0) return (substackStatus.textContent = "No ideas this time. " + problems);
   substackStatus.textContent = "Tap an idea to pin it to your cork board." + (problems ? " (Problems: " + problems + ")" : "");
 
-  answer.ideas.forEach((idea) => {
-    const item = make("li", null, idea.idea);
-    // A small link to the post that inspired it (opens in a new tab, doesn't pin)
-    const from = document.createElement("a");
-    from.className = "idea-source";
-    from.textContent = "from: " + idea.title + " \u2197";
-    if (/^https:\/\//.test(idea.link)) from.href = idea.link; // only real https links
-    from.target = "_blank";
-    from.rel = "noopener";
-    from.addEventListener("click", (event) => event.stopPropagation());
-    item.appendChild(from);
-    item.addEventListener("click", () => {
-      addNote(idea.idea + "\n(from: " + idea.title + ")");
-      item.classList.add("pinned");
-      item.firstChild.textContent = "\u2713 Pinned: " + idea.idea;
-    }, { once: true });
-    substackIdeas.appendChild(item);
-  });
+  answer.ideas.forEach((idea) => substackIdeas.appendChild(makeIdeaCard(idea)));
 });
+
+// One card: the post's picture on top, then the newsletter's name, your idea, and a link to the post
+function makeIdeaCard(idea) {
+  const card = make("li", "idea-card");
+
+  // The picture: the post's own image, else the newsletter's logo, else a soft gradient with its first letter
+  const picture = make("div", "idea-picture");
+  const src = [idea.picture, idea.logo].find((url) => /^https:\/\//.test(url || ""));
+  if (src) {
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = "";
+    img.loading = "lazy";
+    img.addEventListener("error", () => img.remove()); // broken picture? show the gradient instead
+    picture.appendChild(img);
+  }
+  picture.appendChild(make("span", "idea-letter", (idea.source || "S").charAt(0).toUpperCase()));
+  const badge = make("span", "idea-badge", "\u2713 Pinned");
+  picture.appendChild(badge);
+
+  const body = make("div", "idea-body");
+  body.append(make("p", "idea-from", idea.source || "Substack"), make("p", "idea-text", idea.idea));
+  // A small link to the post that inspired it (opens in a new tab, doesn't pin)
+  const link = document.createElement("a");
+  link.className = "idea-source";
+  link.textContent = idea.title + " \u2197";
+  if (/^https:\/\//.test(idea.link)) link.href = idea.link; // only real https links
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.addEventListener("click", (event) => event.stopPropagation());
+  body.appendChild(link);
+  card.append(picture, body);
+
+  card.addEventListener("click", () => {
+    addNote(idea.idea + "\n(from: " + idea.title + ")");
+    card.classList.add("pinned");
+  }, { once: true }); // once: tapping again won't pin it twice
+  return card;
+}
 
 // Ask the server's AI to read each new cover. Each video is read only once.
 async function readNewCovers() {

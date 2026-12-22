@@ -113,7 +113,12 @@
         <!-- Column 2: the big chart, plus a sticky note you can write on -->
         <div class="mag-col">
           <p class="mag-label">The chart</p>
-          <h3 class="mag-headline">Slow and steady, then whoosh.</h3>
+          <h3 class="mag-headline" id="chart-headline">Slow and steady, then whoosh.</h3>
+          <!-- Two ways to look at your progress -->
+          <div class="chips chart-tabs" id="chart-tabs">
+            <button class="chip active" data-chart="followers" type="button">Followers</button>
+            <button class="chip" data-chart="views" type="button">Video views</button>
+          </div>
           <svg class="growth-chart" id="growth-chart" viewBox="0 0 400 200"></svg>
           <div class="chart-note">
             <span class="tape"></span>

@@ -593,7 +593,10 @@ const ideasList = document.getElementById("ideas-list");
 ideasButton.addEventListener("click", async () => {
   const best = bestTheme();
   if (!best) {
-    ideasStatus.textContent = "Connect TikTok first, so I know which theme is winning.";
+    const hasVideos = topVideos.some((v) => v.source === "tiktok");
+    if (!tiktokAuth && !hasVideos) ideasStatus.textContent = "Connect TikTok first, so I know which theme is winning.";
+    else if (lastReadError) ideasStatus.textContent = "No themes yet, because the AI couldn't read your covers. It said: " + lastReadError;
+    else ideasStatus.textContent = "No themes found yet. The AI may still be reading your covers, so try again in a moment, or pick a theme for a few videos yourself.";
     return;
   }
   ideasButton.disabled = true;
@@ -610,7 +613,8 @@ ideasButton.addEventListener("click", async () => {
   // Explain what went wrong in plain words
   if (answer.error === "no-ai") return (ideasStatus.textContent = "The AI isn't turned on in Cloudflare yet. Add the Workers AI binding named AI to your worker, then try again.");
   if (answer.error === "Not found") return (ideasStatus.textContent = "Your Cloudflare server has the old code. Paste the new worker code in and click Deploy.");
-  if (answer.error || !answer.ideas || answer.ideas.length === 0) return (ideasStatus.textContent = "Couldn't get ideas right now. Try again in a minute.");
+  if (answer.error === "offline") return (ideasStatus.textContent = "Couldn't reach your Cloudflare server. Check your internet and try again.");
+  if (answer.error || !answer.ideas || answer.ideas.length === 0) return (ideasStatus.textContent = "Couldn't get ideas. The server said: " + (answer.error || "no ideas came back"));
 
   ideasStatus.textContent = "Tap an idea to pin it to your cork board.";
   answer.ideas.forEach((idea) => {
@@ -624,15 +628,23 @@ ideasButton.addEventListener("click", async () => {
   });
 });
 
+let lastReadError = ""; // the last thing that went wrong reading covers
+
 // Ask the server's AI to read each new cover. Each video is read only once.
 async function readNewCovers() {
-  const toRead = topVideos.filter((v) => v.source === "tiktok" && v.cover && !v.read && !v.fixed);
+  // readVersion 2: covers read before a bug fix get one more try
+  const toRead = topVideos.filter((v) => v.source === "tiktok" && v.cover && v.readVersion !== 2 && !v.fixed);
   for (const video of toRead) {
     const found = await askServer("/read", { image_url: video.cover, caption: video.title });
-    if (found.error) return; // AI not set up yet, or out of free reads today: try again next time
+    if (found.error) {
+      lastReadError = found.error; // remembered, so the idea button can explain it
+      return; // AI not set up yet, or out of free reads today: try again next time
+    }
+    lastReadError = "";
     video.screen = found.text;
     video.theme = found.theme === "Unknown" ? "" : found.theme;
     video.read = true;
+    video.readVersion = 2;
     saveVideos();
     renderVideos();
   }
@@ -856,7 +868,14 @@ async function askServer(door, data) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
-  return response.json(); // "await" = wait for the answer before moving on
+  // "await" = wait for the answer before moving on.
+  // If the server crashed, its answer isn't JSON; say so instead of breaking.
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    return { error: "Server error " + response.status + ": " + text.slice(0, 120) };
+  }
 }
 
 // Save the tokens TikTok gave us, and work out when the pass runs out
@@ -936,7 +955,7 @@ async function syncTikTok() {
   topVideos.forEach((v) => { if (v.id) before[v.id] = v; });
   topVideos = topVideos.filter((v) => v.source !== "tiktok").concat(
     stats.videos.map((v) => ({
-      ...(before[v.id] ? { screen: before[v.id].screen, theme: before[v.id].theme, read: before[v.id].read, fixed: before[v.id].fixed } : {}),
+      ...(before[v.id] ? { screen: before[v.id].screen, theme: before[v.id].theme, read: before[v.id].read, readVersion: before[v.id].readVersion, fixed: before[v.id].fixed } : {}),
       id: v.id,
       title: v.title || v.video_description || "Untitled",
       views: v.view_count,

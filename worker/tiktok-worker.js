@@ -77,6 +77,22 @@ const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 const THEMES = ["Parents & family", "Hot takes", "Uni life", "Day in my life", "Other"];
 // If the AI can't tell, it says "Unknown" and the app leaves that video out of the averages
 
+// The AI's answer can come back two ways: as text like '{"text": "hi"}',
+// or already turned into a real object/list (when the answer is perfect JSON).
+// This handles both, and gives back the object/list, or null if it can't find one.
+function readAnswer(answer, opening, closing) {
+  if (answer && typeof answer === "object") return answer; // already an object or list
+  const text = String(answer || "");
+  const start = text.indexOf(opening);
+  const end = text.lastIndexOf(closing);
+  if (start === -1 || end <= start) return null;
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch (error) {
+    return null;
+  }
+}
+
 // Turn a picture's raw bytes into text ("base64"), so we can hand it to the AI
 function toBase64(bytes) {
   let binary = "";
@@ -112,14 +128,9 @@ async function readCover(env, imageUrl, caption) {
   }
 
   // The AI answers in words; find the {...} part and read it
-  const match = String(result.response || "").match(/\{[\s\S]*\}/);
-  if (!match) return { text: "", theme: "Unknown" };
-  try {
-    const found = JSON.parse(match[0]);
-    return { text: String(found.text || "").trim(), theme: THEMES.includes(found.theme) ? found.theme : "Unknown" };
-  } catch (error) {
-    return { text: "", theme: "Unknown" };
-  }
+  const found = readAnswer(result.response, "{", "}");
+  if (!found || Array.isArray(found)) return { error: "The AI's answer wasn't readable: " + JSON.stringify(result.response).slice(0, 120) };
+  return { text: String(found.text || "").trim(), theme: THEMES.includes(found.theme) ? found.theme : "Unknown" };
 }
 
 // ---------------------------------------------------------------------
@@ -131,23 +142,20 @@ const IDEA_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 async function writeIdeas(env, theme, examples) {
   const messages = [
     { role: "system", content:
-        "You write TikTok hooks for a university student creator in Ontario. Her style: one punchy sentence of " +
-        "on-screen text, a perspective-based hot take, said with her face on camera. Short, casual, confident, " +
+        "You write TikTok hooks for a university student creator in Ontario. Their style: one punchy sentence of " +
+        "on-screen text, a perspective-based hot take, said to camera with their face in frame. Short, casual, confident, " +
         "a little funny, never mean. Answer with JSON only." },
     { role: "user", content:
-        "Her best theme right now is: " + theme + ". These hooks did well for her: " + JSON.stringify(examples) + ". " +
+        "Their best theme right now is: " + theme + ". These hooks did well for them: " + JSON.stringify(examples) + ". " +
         "Write 5 NEW hooks for that theme in the same style. Don't copy the examples. Each one under 15 words. " +
         'Answer only like this: ["hook 1", "hook 2", "hook 3", "hook 4", "hook 5"]' },
   ];
   const result = await env.AI.run(IDEA_MODEL, { messages, max_tokens: 400 });
   // The AI answers in words; find the [...] list and read it
-  const match = String(result.response || "").match(/\[[\s\S]*\]/);
-  if (!match) return { ideas: [] };
-  try {
-    return { ideas: JSON.parse(match[0]).map(String).slice(0, 5) };
-  } catch (error) {
-    return { ideas: [] };
-  }
+  let found = readAnswer(result.response, "[", "]");
+  if (found && !Array.isArray(found)) found = found.ideas || found.hooks || Object.values(found)[0]; // e.g. {"ideas": [...]}
+  if (!Array.isArray(found) || found.length === 0) return { error: "The AI's answer wasn't readable: " + JSON.stringify(result.response).slice(0, 120) };
+  return { ideas: found.map(String).slice(0, 5) };
 }
 
 export default {
@@ -192,13 +200,21 @@ export default {
     // Read the on-screen text of one video cover
     if (path === "/read") {
       if (!env.AI) return reply({ error: "no-ai" }, 500);
-      return reply(await readCover(env, body.image_url, body.caption));
+      try {
+        return reply(await readCover(env, body.image_url, body.caption));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
     }
 
     // Write 5 new hook ideas for your best theme
     if (path === "/ideas") {
       if (!env.AI) return reply({ error: "no-ai" }, 500);
-      return reply(await writeIdeas(env, body.theme, body.examples || []));
+      try {
+        return reply(await writeIdeas(env, body.theme, body.examples || []));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
     }
 
     return reply({ error: "Not found" }, 404);

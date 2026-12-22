@@ -264,8 +264,8 @@ body.legal { display: block; }
 
 /* Real TikTok covers: the picture fills the little polaroid */
 .mini-polaroid img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.top-videos li.playable { cursor: pointer; }
-.top-videos li.playable:hover .mini-polaroid { outline: 2px solid var(--blossom); }
+.video-list li.playable { cursor: pointer; }
+.video-list li.playable:hover .mini-polaroid { outline: 2px solid var(--blossom); }
 .play-badge { position: relative; }
 .play-badge::after { content: "\25B6"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
                      color: #fff; font-size: 16px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
@@ -277,3 +277,32 @@ body.legal { display: block; }
                 box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
 #video-frame { width: 100%; height: 100%; border: none; }
 #video-close { position: absolute; top: 10px; right: 10px; z-index: 1; background: var(--cream); }
+
+/* ---------- What to film next ---------- */
+.mag-columns.insights { grid-template-columns: 1fr 1.5fr; padding-bottom: 28px; border-bottom: 1px solid rgba(87, 85, 39, 0.3); }
+.mag-columns.followers { grid-template-columns: 1fr 1.6fr; }
+
+/* Theme bars: name, a bar as long as its average views, then the numbers */
+.theme-row { margin-bottom: 16px; }
+.theme-row .theme-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
+.theme-row b { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; color: var(--sidebar); font-size: 17px; }
+.theme-row span { color: var(--meadow); font-size: 12px; }
+.theme-bar { height: 12px; border-radius: 999px; background: rgba(87, 85, 39, 0.08); overflow: hidden; }
+.theme-bar i { display: block; height: 100%; border-radius: 999px; background: var(--berry); }
+.theme-row.best .theme-bar i { background: var(--blossom); }
+
+/* Video list: cover, editable name, theme chip, views, and a badge for standouts */
+.video-list { list-style: none; padding: 0; margin: 12px 0; max-height: 520px; overflow-y: auto; }
+.video-list li { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(87, 85, 39, 0.1); }
+.video-list li:nth-child(odd) .mini-polaroid { transform: rotate(-3deg); }
+.video-list li:nth-child(even) .mini-polaroid { transform: rotate(3deg); }
+.video-info { flex: 1; min-width: 0; }
+.video-name { width: 100%; border: none; background: transparent; padding: 2px 0; outline: none; cursor: text;
+              font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 16px; color: var(--ink); }
+.video-name:focus { border-bottom: 1px solid var(--blossom); }
+.video-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--meadow); }
+.theme-chip { font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; border: 1px solid var(--fog); border-radius: 999px; padding: 2px 8px; font-size: 11px; background: var(--cream); }
+.standout { background: var(--blossom); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+.video-list .text-btn { margin: 0; }
+.video-list li.playable .mini-polaroid { cursor: pointer; }
+.video-list li.playable { cursor: default; }

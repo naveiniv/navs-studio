@@ -446,33 +446,139 @@ function renderGrowth() {
 }
 
 // Top 3 videos: sort by views (biggest first) and show only the first 3
+// ===================== What to film next =====================
+const THEMES = ["Parents & family", "Hot takes", "Uni life", "Day in my life", "Other"];
+
+// Your "usual" views = the middle number when all your videos are lined up (the median).
+// One huge viral video can't drag the median up, so it's a fair "normal".
+function usualViews() {
+  const views = topVideos.map((v) => v.views).sort((a, b) => a - b);
+  if (views.length === 0) return 0;
+  return views[Math.floor(views.length / 2)];
+}
+
+// The name we show: the words on screen, else the caption, else "Untitled"
+function videoName(video) {
+  return video.screen || video.title || "Untitled";
+}
+
 function renderVideos() {
   const list = document.getElementById("top-videos");
   list.innerHTML = "";
-  const best = [...topVideos].sort((a, b) => b.views - a.views).slice(0, 3);
-  best.forEach((video, index) => {
+  const usual = usualViews();
+  const sorted = [...topVideos].sort((a, b) => b.views - a.views);
+
+  sorted.forEach((video, index) => {
     const li = make("li");
-    const text = make("div");
-    text.append(make("p", "video-title", video.title), make("p", "video-views", nice(video.views) + " views"));
+
+    // The name: you can click it and fix it if the AI read it wrong
+    const name = document.createElement("input");
+    name.className = "video-name";
+    name.value = videoName(video);
+    name.addEventListener("change", () => {
+      video.screen = name.value.trim();
+      video.fixed = true; // you fixed it yourself, so the AI won't change it again
+      saveVideos();
+    });
+
+    // The theme: a small dropdown, so you can fix that too
+    const theme = document.createElement("select");
+    theme.className = "theme-chip";
+    ["Not sure yet"].concat(THEMES).forEach((option) => {
+      const choice = make("option", null, option);
+      choice.value = option === "Not sure yet" ? "" : option;
+      theme.appendChild(choice);
+    });
+    theme.value = THEMES.includes(video.theme) ? video.theme : "";
+    theme.addEventListener("change", () => {
+      video.theme = theme.value;
+      video.fixed = true;
+      saveVideos();
+      renderInsights();
+    });
+
+    const meta = make("div", "video-meta");
+    meta.append(theme, make("span", null, nice(video.views) + " views"));
+    // Standout: at least 2x your usual views
+    if (usual > 0 && video.views >= usual * 2) {
+      meta.appendChild(make("span", "standout", Math.round(video.views / usual) + "x your usual"));
+    }
+
+    const info = make("div", "video-info");
+    info.append(name, meta);
     li.append(
-      makeCover(video, index),
-      text,
+      makeCover(video, index % 3),
+      info,
       makeButton("\u00D7", () => {
         topVideos = topVideos.filter((other) => other !== video);
         saveVideos();
         renderVideos();
       }, "text-btn")
     );
-    // Videos from TikTok can be played: click anywhere on the row (except the ×)
+    // Click the cover to play the video
     if (video.embed || video.link) {
       li.classList.add("playable");
-      li.addEventListener("click", (event) => {
-        if (event.target.closest("button")) return; // the × button deletes, it doesn't play
-        playVideo(video);
-      });
+      li.querySelector(".mini-polaroid").addEventListener("click", () => playVideo(video));
     }
     list.appendChild(li);
   });
+  renderInsights();
+}
+
+// The theme bars + the one-line advice at the top
+function renderInsights() {
+  const box = document.getElementById("theme-bars");
+  const headline = document.getElementById("film-next");
+  box.innerHTML = "";
+
+  // Group your videos by theme (videos with no theme are left out, so we don't guess)
+  const groups = {};
+  topVideos.forEach((video) => {
+    if (!THEMES.includes(video.theme)) return;
+    groups[video.theme] = groups[video.theme] || [];
+    groups[video.theme].push(video.views);
+  });
+  // Turn each group into { theme, average, count }, best first
+  const rows = Object.keys(groups).map((theme) => {
+    const views = groups[theme];
+    return { theme, count: views.length, average: views.reduce((sum, v) => sum + v, 0) / views.length };
+  }).sort((a, b) => b.average - a.average);
+
+  if (rows.length === 0) {
+    headline.textContent = "Connect TikTok and your themes show up here.";
+    return;
+  }
+
+  const usual = usualViews();
+  const top = rows[0];
+  const times = usual > 0 ? (top.average / usual).toFixed(1) : "1";
+  headline.textContent = "Your " + top.theme.toLowerCase() + " videos get " + times + "x your usual views. Make another one.";
+
+  rows.forEach((row, index) => {
+    const line = make("div", "theme-row" + (index === 0 ? " best" : ""));
+    const label = make("div", "theme-top");
+    label.append(make("b", null, row.theme), make("span", null, nice(Math.round(row.average)) + " avg \u00B7 " + row.count + " video" + (row.count > 1 ? "s" : "")));
+    const bar = make("div", "theme-bar");
+    const fill = make("i");
+    fill.style.width = Math.max(4, (row.average / top.average) * 100) + "%"; // the best theme fills the whole bar
+    bar.appendChild(fill);
+    line.append(label, bar);
+    box.appendChild(line);
+  });
+}
+
+// Ask the server's AI to read each new cover. Each video is read only once.
+async function readNewCovers() {
+  const toRead = topVideos.filter((v) => v.source === "tiktok" && v.cover && !v.read && !v.fixed);
+  for (const video of toRead) {
+    const found = await askServer("/read", { image_url: video.cover, caption: video.title });
+    if (found.error) return; // AI not set up yet, or out of free reads today: try again next time
+    video.screen = found.text;
+    video.theme = found.theme === "Unknown" ? "" : found.theme;
+    video.read = true;
+    saveVideos();
+    renderVideos();
+  }
 }
 
 // The little polaroid: the real TikTok cover if we have one, otherwise a gradient
@@ -787,8 +893,13 @@ async function syncTikTok() {
   saveGrowth();
 
   // Your TikTok videos replace the TikTok ones in "Top 3" (videos you typed in yourself stay)
+  // Keep what the AI already read (or what you fixed) for videos we've seen before
+  const before = {};
+  topVideos.forEach((v) => { if (v.id) before[v.id] = v; });
   topVideos = topVideos.filter((v) => v.source !== "tiktok").concat(
     stats.videos.map((v) => ({
+      ...(before[v.id] ? { screen: before[v.id].screen, theme: before[v.id].theme, read: before[v.id].read, fixed: before[v.id].fixed } : {}),
+      id: v.id,
       title: v.title || v.video_description || "Untitled",
       views: v.view_count,
       source: "tiktok",
@@ -806,6 +917,7 @@ async function syncTikTok() {
   renderGrowth();
   renderVideos();
   showTikTokStatus("Connected as " + stats.user.display_name + " \u00B7 synced just now");
+  await readNewCovers();
 }
 
 // One button: Connect when you're not connected, Disconnect when you are

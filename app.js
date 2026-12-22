@@ -565,6 +565,65 @@ function renderInsights() {
   });
 }
 
+// ===================== Idea generator =====================
+// Takes your best theme, sends a few of its winning hooks to the AI, and gets 5 new ones back.
+// Tap one and it becomes a sticky note on your cork board (addNote is from the cork board code).
+function bestTheme() {
+  const groups = {};
+  topVideos.forEach((video) => {
+    if (!THEMES.includes(video.theme)) return;
+    groups[video.theme] = groups[video.theme] || [];
+    groups[video.theme].push(video);
+  });
+  let best = null, bestAverage = -1;
+  Object.keys(groups).forEach((theme) => {
+    const average = groups[theme].reduce((sum, v) => sum + v.views, 0) / groups[theme].length;
+    if (average > bestAverage) { best = theme; bestAverage = average; }
+  });
+  if (!best) return null;
+  // Its 5 biggest videos' names are the examples the AI copies the style from
+  const examples = groups[best].sort((a, b) => b.views - a.views).slice(0, 5).map(videoName);
+  return { theme: best, examples };
+}
+
+const ideasButton = document.getElementById("ideas-btn");
+const ideasStatus = document.getElementById("ideas-status");
+const ideasList = document.getElementById("ideas-list");
+
+ideasButton.addEventListener("click", async () => {
+  const best = bestTheme();
+  if (!best) {
+    ideasStatus.textContent = "Connect TikTok first, so I know which theme is winning.";
+    return;
+  }
+  ideasButton.disabled = true;
+  ideasStatus.textContent = "Writing ideas for " + best.theme.toLowerCase() + "...";
+  ideasList.innerHTML = "";
+  let answer;
+  try {
+    answer = await askServer("/ideas", best);
+  } catch (error) {
+    answer = { error: "offline" };
+  }
+  ideasButton.disabled = false;
+
+  // Explain what went wrong in plain words
+  if (answer.error === "no-ai") return (ideasStatus.textContent = "The AI isn't turned on in Cloudflare yet. Add the Workers AI binding named AI to your worker, then try again.");
+  if (answer.error === "Not found") return (ideasStatus.textContent = "Your Cloudflare server has the old code. Paste the new worker code in and click Deploy.");
+  if (answer.error || !answer.ideas || answer.ideas.length === 0) return (ideasStatus.textContent = "Couldn't get ideas right now. Try again in a minute.");
+
+  ideasStatus.textContent = "Tap an idea to pin it to your cork board.";
+  answer.ideas.forEach((idea) => {
+    const item = make("li", null, idea);
+    item.addEventListener("click", () => {
+      addNote(idea);
+      item.classList.add("pinned");
+      item.textContent = "\u2713 Pinned: " + idea;
+    }, { once: true }); // once: tapping it again won't pin it twice
+    ideasList.appendChild(item);
+  });
+});
+
 // Ask the server's AI to read each new cover. Each video is read only once.
 async function readNewCovers() {
   const toRead = topVideos.filter((v) => v.source === "tiktok" && v.cover && !v.read && !v.fixed);

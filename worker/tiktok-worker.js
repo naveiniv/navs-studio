@@ -122,6 +122,34 @@ async function readCover(env, imageUrl, caption) {
   }
 }
 
+// ---------------------------------------------------------------------
+// New video ideas in your style
+// ---------------------------------------------------------------------
+// This uses a text-only AI model (it writes words, it doesn't look at pictures).
+const IDEA_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+async function writeIdeas(env, theme, examples) {
+  const messages = [
+    { role: "system", content:
+        "You write TikTok hooks for a university student creator in Ontario. Her style: one punchy sentence of " +
+        "on-screen text, a perspective-based hot take, said with her face on camera. Short, casual, confident, " +
+        "a little funny, never mean. Answer with JSON only." },
+    { role: "user", content:
+        "Her best theme right now is: " + theme + ". These hooks did well for her: " + JSON.stringify(examples) + ". " +
+        "Write 5 NEW hooks for that theme in the same style. Don't copy the examples. Each one under 15 words. " +
+        'Answer only like this: ["hook 1", "hook 2", "hook 3", "hook 4", "hook 5"]' },
+  ];
+  const result = await env.AI.run(IDEA_MODEL, { messages, max_tokens: 400 });
+  // The AI answers in words; find the [...] list and read it
+  const match = String(result.response || "").match(/\[[\s\S]*\]/);
+  if (!match) return { ideas: [] };
+  try {
+    return { ideas: JSON.parse(match[0]).map(String).slice(0, 5) };
+  } catch (error) {
+    return { ideas: [] };
+  }
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -163,8 +191,14 @@ export default {
 
     // Read the on-screen text of one video cover
     if (path === "/read") {
-      if (!env.AI) return reply({ error: "Workers AI isn't turned on yet (add the AI binding)" }, 500);
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
       return reply(await readCover(env, body.image_url, body.caption));
+    }
+
+    // Write 5 new hook ideas for your best theme
+    if (path === "/ideas") {
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      return reply(await writeIdeas(env, body.theme, body.examples || []));
     }
 
     return reply({ error: "Not found" }, 404);

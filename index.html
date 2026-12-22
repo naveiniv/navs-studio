@@ -21,10 +21,11 @@
       <button class="tab" data-tab="growth"><span class="icon">📈</span>Growth</button>
       <button class="tab" data-tab="editor"><span class="icon">✂️</span>Video editor</button>
     </nav>
-    <div class="ai-box">
-      <b>✦ AI script helper</b>
-      <span>Coming soon</span>
-    </div>
+    <!-- Growth coach: opens a chat that answers from your real numbers -->
+    <button id="coach-open" class="ai-box" type="button">
+      <b>✦ Growth coach</b>
+      <span>Ask about your numbers</span>
+    </button>
     <p class="quote">"Post the thing.<br>Perfect is boring."</p>
   </header>
 
@@ -197,6 +198,30 @@
     <button id="video-close" class="round-btn" type="button" aria-label="Close video">×</button>
     <iframe id="video-frame" title="TikTok video" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
   </div>
+
+  <!-- GROWTH COACH: a chat panel that slides in from the right -->
+  <div id="coach-shade" hidden></div>
+  <aside id="coach" hidden>
+    <div class="coach-head">
+      <div>
+        <p class="eyebrow">Growth coach</p>
+        <h2>Ask about your numbers</h2>
+      </div>
+      <button id="coach-close" class="text-btn" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div id="coach-messages" class="coach-messages"></div>
+    <!-- Quick questions you can tap -->
+    <div id="coach-suggestions" class="chips coach-suggestions">
+      <button class="chip" type="button">What should I film this week?</button>
+      <button class="chip" type="button">Why did my best video do so well?</button>
+      <button class="chip" type="button">Which theme should I do more of?</button>
+      <button class="chip" type="button">When should I post?</button>
+    </div>
+    <form id="coach-form" class="coach-form">
+      <input id="coach-input" type="text" placeholder="Ask anything about your growth..." required autocomplete="off">
+      <button type="submit" class="primary-btn">Ask</button>
+    </form>
+  </aside>
 
   <div id="drawer-shade" hidden></div>
   <aside id="drawer" hidden>

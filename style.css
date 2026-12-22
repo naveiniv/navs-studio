@@ -328,3 +328,17 @@ body.legal { display: block; }
 .time-row span { color: var(--meadow); font-size: 12px; }
 .time-row.few { opacity: 0.45; }
 .time-row.best .theme-bar i { background: var(--blossom); }
+
+/* ---------- Ideas from Substack ---------- */
+.substack-panel { margin: 0 0 16px; padding: 16px 18px; background: var(--cream); border: 1px solid var(--fog); border-radius: 14px; }
+.substack-panel .ideas-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.substack-panel .ideas-list li { margin: 0; }
+.substack-panel .hint { margin-top: 8px; }
+#substack-edit { margin-left: 8px; font-size: 13px; color: var(--meadow); text-decoration: underline; }
+.substack-box { margin-top: 10px; padding: 12px; border: 1px solid var(--fog); border-radius: 10px; background: #fff; max-width: 420px; }
+.substack-list { list-style: none; padding: 0; margin: 0 0 8px; font-size: 13px; }
+.substack-list li { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; }
+.substack-form { display: flex; gap: 6px; }
+.substack-form input { flex: 1; min-width: 0; border: 1px solid var(--fog); border-radius: 999px; padding: 7px 12px; background: #fff; font-size: 13px; }
+.idea-source { display: block; margin-top: 4px; font-family: "DM Sans", sans-serif; font-size: 11px; color: var(--blossom); text-decoration: none; }
+.idea-source:hover { text-decoration: underline; }

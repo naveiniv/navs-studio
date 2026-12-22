@@ -775,6 +775,118 @@ ideasButton.addEventListener("click", async () => {
 
 let lastReadError = ""; // the last thing that went wrong reading covers
 
+// ===================== Ideas from Substack =====================
+// Your list of Substack feeds, saved in the browser. perfume & letters is the first one.
+let substacks = JSON.parse(localStorage.getItem("substacks")) || ["https://teoocriss.substack.com/feed"];
+function saveSubstacks() {
+  localStorage.setItem("substacks", JSON.stringify(substacks));
+}
+
+// Turn whatever you type into a feed address:
+//   "teoocriss", "teoocriss.substack.com", "https://substack.com/@teoocriss",
+//   a post link, or a custom web address -> "https://.../feed"
+function toFeed(typed) {
+  let text = typed.trim();
+  const handle = text.match(/substack\.com\/@([\w-]+)/);           // https://substack.com/@name
+  if (handle) return "https://" + handle[1] + ".substack.com/feed";
+  if (/^@?[\w-]+$/.test(text)) return "https://" + text.replace("@", "") + ".substack.com/feed"; // just a name
+  if (!text.startsWith("http")) text = "https://" + text;
+  try {
+    return "https://" + new URL(text).hostname + "/feed";            // keep only the site, add /feed
+  } catch (error) {
+    return null;
+  }
+}
+
+// The name we show for a feed, e.g. "teoocriss.substack.com"
+function feedName(feed) {
+  return feed.replace("https://", "").replace("/feed", "");
+}
+
+function renderSubstacks() {
+  const list = document.getElementById("substack-list");
+  list.innerHTML = "";
+  substacks.forEach((feed) => {
+    const item = make("li", null, feedName(feed));
+    item.appendChild(makeButton("\u00D7", () => {
+      substacks = substacks.filter((other) => other !== feed);
+      saveSubstacks();
+      renderSubstacks();
+    }, "text-btn"));
+    list.appendChild(item);
+  });
+}
+
+// The "Substack ideas" button on the board opens and closes the panel
+document.getElementById("substack-open").addEventListener("click", () => {
+  const panel = document.getElementById("substack-panel");
+  panel.hidden = !panel.hidden;
+});
+
+document.getElementById("substack-edit").addEventListener("click", () => {
+  const box = document.getElementById("substack-box");
+  box.hidden = !box.hidden;
+});
+
+document.getElementById("substack-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = document.getElementById("substack-input");
+  const feed = toFeed(input.value);
+  if (feed && !substacks.includes(feed)) {
+    substacks.push(feed);
+    saveSubstacks();
+    renderSubstacks();
+  }
+  input.value = "";
+});
+
+const substackButton = document.getElementById("substack-btn");
+const substackStatus = document.getElementById("substack-status");
+const substackIdeas = document.getElementById("substack-ideas");
+
+substackButton.addEventListener("click", async () => {
+  if (substacks.length === 0) return (substackStatus.textContent = "Add a Substack first (Edit list).");
+  substackButton.disabled = true;
+  substackStatus.textContent = "Reading your Substacks...";
+  substackIdeas.innerHTML = "";
+  let answer;
+  try {
+    answer = await askServer("/substack", { feeds: substacks });
+  } catch (error) {
+    answer = { error: "offline" };
+  }
+  substackButton.disabled = false;
+
+  if (answer.error === "no-ai") return (substackStatus.textContent = "The AI isn't turned on in Cloudflare yet. Add the Workers AI binding named AI.");
+  if (answer.error === "Not found") return (substackStatus.textContent = "Your Cloudflare server has the old code. Paste the new worker code in and click Deploy.");
+  if (answer.error === "offline") return (substackStatus.textContent = "Couldn't reach your Cloudflare server. Check your internet and try again.");
+  if (answer.error) return (substackStatus.textContent = "Couldn't get ideas. The server said: " + answer.error);
+
+  // Show what went wrong with any feed, word for word, so it's easy to fix
+  const problems = (answer.errors || []).map((e) => feedName(e.feed) + ": " + e.error).join(" \u00B7 ");
+  if (!answer.ideas || answer.ideas.length === 0) return (substackStatus.textContent = "No ideas this time. " + problems);
+  substackStatus.textContent = "Tap an idea to pin it to your cork board." + (problems ? " (Problems: " + problems + ")" : "");
+
+  answer.ideas.forEach((idea) => {
+    const item = make("li", null, idea.idea);
+    // A small link to the post that inspired it (opens in a new tab, doesn't pin)
+    const from = document.createElement("a");
+    from.className = "idea-source";
+    from.textContent = "from: " + idea.title + " \u2197";
+    if (/^https:\/\//.test(idea.link)) from.href = idea.link; // only real https links
+    from.target = "_blank";
+    from.rel = "noopener";
+    from.addEventListener("click", (event) => event.stopPropagation());
+    item.appendChild(from);
+    item.addEventListener("click", () => {
+      addNote(idea.idea + "\n(from: " + idea.title + ")");
+      item.classList.add("pinned");
+      item.firstChild.textContent = "\u2713 Pinned: " + idea.idea;
+    }, { once: true });
+    substackIdeas.appendChild(item);
+  });
+});
+
 // Ask the server's AI to read each new cover. Each video is read only once.
 async function readNewCovers() {
   // readVersion 2: covers read before a bug fix get one more try
@@ -1139,6 +1251,7 @@ renderPins();
 renderComments();
 renderGrowth();
 renderVideos();
+renderSubstacks();
 // Coming back from TikTok's login page? Finish logging in. Otherwise, if you're connected, refresh your numbers.
 const offline = () => showTikTokStatus("Couldn't reach the TikTok server.");
 if (new URLSearchParams(window.location.search).has("code")) finishTikTokLogin().catch(offline);

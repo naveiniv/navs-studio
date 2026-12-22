@@ -51,6 +51,7 @@
             <!-- The real file picker is hidden; the label is the button you see -->
             <label class="pill-btn" for="photo-input">+ Photo</label>
             <button id="sticker-btn" class="pill-btn" type="button">+ Sticker</button>
+            <button id="substack-open" class="pill-btn" type="button">&#128240; Substack ideas</button>
             <button id="tools-btn" class="pill-btn" type="button">Tools</button>
             <input id="photo-input" type="file" accept="image/*" hidden>
           </div>
@@ -58,6 +59,20 @@
         <p id="voice-status" class="hint voice-status" hidden></p>
         <!-- Sticker tray: opens with "+ Sticker". Click a sticker to put it on the board. -->
         <div id="sticker-tray" hidden></div>
+        <!-- Substack panel: opens with "Substack ideas". New hooks from the newsletters you read. -->
+        <div id="substack-panel" class="substack-panel" hidden>
+          <button id="substack-btn" class="primary-btn" type="button">&#128240; Get new ideas</button>
+          <button id="substack-edit" class="text-btn" type="button">Edit list</button>
+          <div id="substack-box" class="substack-box" hidden>
+            <ul id="substack-list" class="substack-list"></ul>
+            <form id="substack-form" class="substack-form">
+              <input id="substack-input" type="text" placeholder="Substack name or link" required>
+              <button type="submit" class="round-btn" aria-label="Add Substack">+</button>
+            </form>
+          </div>
+          <p id="substack-status" class="hint"></p>
+          <ul id="substack-ideas" class="ideas-list"></ul>
+        </div>
         <div id="corkboard">
           <!-- A few decorations that are always there (made with CSS only) -->
           <div class="deco deco-tag">ideas board ♡</div>

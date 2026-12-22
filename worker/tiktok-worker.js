@@ -57,7 +57,7 @@ async function getStats(accessToken) {
   const user = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=" + userFields, { headers: auth }).then((r) => r.json());
 
   // 2) Your latest videos with their views (up to 20)
-  const videoFields = "id,title,video_description,view_count,like_count,cover_image_url,create_time";
+  const videoFields = "id,title,video_description,view_count,like_count,cover_image_url,embed_link,share_url,create_time";
   const videos = await fetch("https://open.tiktokapis.com/v2/video/list/?fields=" + videoFields, {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },

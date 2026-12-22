@@ -134,6 +134,7 @@ function renderComments() {
   });
 }
 
+
 document.getElementById("comment-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const input = document.getElementById("comment-input");
@@ -454,7 +455,7 @@ function renderVideos() {
     const text = make("div");
     text.append(make("p", "video-title", video.title), make("p", "video-views", nice(video.views) + " views"));
     li.append(
-      make("div", "mini-polaroid cover-" + index),
+      makeCover(video, index),
       text,
       makeButton("\u00D7", () => {
         topVideos = topVideos.filter((other) => other !== video);
@@ -462,9 +463,55 @@ function renderVideos() {
         renderVideos();
       }, "text-btn")
     );
+    // Videos from TikTok can be played: click anywhere on the row (except the ×)
+    if (video.embed || video.link) {
+      li.classList.add("playable");
+      li.addEventListener("click", (event) => {
+        if (event.target.closest("button")) return; // the × button deletes, it doesn't play
+        playVideo(video);
+      });
+    }
     list.appendChild(li);
   });
 }
+
+// The little polaroid: the real TikTok cover if we have one, otherwise a gradient
+function makeCover(video, index) {
+  const box = make("div", "mini-polaroid cover-" + index);
+  if (video.cover) {
+    const img = document.createElement("img");
+    img.src = video.cover;
+    img.alt = "";
+    // TikTok's cover links expire after a while. If it's broken, keep the gradient;
+    // the next sync (every time you open the app) brings a fresh link.
+    img.addEventListener("error", () => img.remove());
+    box.appendChild(img);
+    box.classList.add("play-badge");
+  }
+  return box;
+}
+
+// Open the pop-up player with TikTok's own video player inside
+const videoPlayer = document.getElementById("video-player");
+const videoShade = document.getElementById("video-shade");
+const videoFrame = document.getElementById("video-frame");
+
+function playVideo(video) {
+  if (!video.embed) return window.open(video.link, "_blank"); // no player link? open it on TikTok instead
+  videoFrame.src = video.embed;
+  videoPlayer.hidden = false;
+  videoShade.hidden = false;
+}
+function closeVideo() {
+  videoFrame.src = ""; // emptying the frame stops the video (and its sound)
+  videoPlayer.hidden = true;
+  videoShade.hidden = true;
+}
+document.getElementById("video-close").addEventListener("click", closeVideo);
+videoShade.addEventListener("click", closeVideo);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !videoPlayer.hidden) closeVideo();
+});
 
 // Today's date as "2026-12-20" (the format a date box uses), in your own time zone
 function today() {
@@ -745,6 +792,9 @@ async function syncTikTok() {
       title: v.title || v.video_description || "Untitled",
       views: v.view_count,
       source: "tiktok",
+      cover: v.cover_image_url,   // the video's thumbnail picture
+      embed: v.embed_link,        // TikTok's player for this video
+      link: v.share_url,          // the normal TikTok link, as a backup
       // create_time is in seconds since 1970; turn it into a date like "2026-12-14"
       date: v.create_time ? new Date(v.create_time * 1000).toISOString().slice(0, 10) : null,
     }))

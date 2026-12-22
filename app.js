@@ -572,6 +572,7 @@ function renderVideos() {
     list.appendChild(li);
   });
   renderInsights();
+  renderBestTime();
 }
 
 // The theme bars + the one-line advice at the top
@@ -614,6 +615,99 @@ function renderInsights() {
     line.append(label, bar);
     box.appendChild(line);
   });
+}
+
+// ===================== Best time to post =====================
+// We sort your videos into groups (Monday, Tuesday... / morning, afternoon...)
+// and compare each group's MEDIAN views to your usual. The median is the middle
+// number, so one viral video can't make a whole day look amazing.
+const MIN_VIDEOS = 3; // a group needs at least 3 videos before we trust it
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_NAMES = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+const TIMES = ["Morning", "Afternoon", "Evening", "Late night"];
+
+function median(numbers) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+// 6am-12pm morning, 12-5pm afternoon, 5-10pm evening, 10pm-6am late night (your own time zone)
+function timeOfDay(hour) {
+  if (hour >= 6 && hour < 12) return "Morning";
+  if (hour >= 12 && hour < 17) return "Afternoon";
+  if (hour >= 17 && hour < 22) return "Evening";
+  return "Late night";
+}
+
+// Draw one set of bars. Groups with too few videos are greyed out.
+function drawTimeBars(boxId, labels, groups, usual) {
+  const box = document.getElementById(boxId);
+  box.innerHTML = "";
+  const medians = labels.map((label) => (groups[label] ? median(groups[label]) : 0));
+  // The longest bar = the best group we TRUST (3+ videos), so a group with
+  // one lucky video can't squash everyone else's bars
+  const trusted = medians.filter((m, i) => groups[labels[i]] && groups[labels[i]].length >= MIN_VIDEOS);
+  const most = Math.max(...(trusted.length ? trusted : medians)) || 1;
+  const best = bestGroup(labels, groups);
+  labels.forEach((label, i) => {
+    const count = groups[label] ? groups[label].length : 0;
+    const row = make("div", "time-row" + (count < MIN_VIDEOS ? " few" : "") + (label === best ? " best" : ""));
+    const bar = make("div", "theme-bar");
+    const fill = make("i");
+    fill.style.width = (count ? Math.min(100, Math.max(4, (medians[i] / most) * 100)) : 0) + "%";
+    bar.appendChild(fill);
+    const info = count === 0 ? "no videos" : count < MIN_VIDEOS ? count + " video" + (count > 1 ? "s" : "") + ", too few" : (medians[i] / usual).toFixed(1) + "x \u00B7 " + count + " videos";
+    row.append(make("b", null, label), bar, make("span", null, info));
+    box.appendChild(row);
+  });
+}
+
+// Find the group with the highest median, only counting groups with enough videos
+function bestGroup(labels, groups) {
+  let best = null;
+  labels.forEach((label) => {
+    if (!groups[label] || groups[label].length < MIN_VIDEOS) return;
+    if (!best || median(groups[label]) > median(groups[best])) best = label;
+  });
+  return best;
+}
+
+function renderBestTime() {
+  const headline = document.getElementById("best-time-headline");
+  const note = document.getElementById("best-time-note");
+  const videos = topVideos.filter((v) => v.postedAt);
+  const days = {}, times = {};
+  videos.forEach((video) => {
+    const when = new Date(video.postedAt); // shown in your own time zone
+    const day = DAYS[when.getDay()];
+    const time = timeOfDay(when.getHours());
+    (days[day] = days[day] || []).push(video.views);
+    (times[time] = times[time] || []).push(video.views);
+  });
+  const usual = videos.length ? median(videos.map((v) => v.views)) || 1 : 1;
+  drawTimeBars("best-days", DAYS, days, usual);
+  drawTimeBars("best-hours", TIMES, times, usual);
+
+  if (videos.length === 0) {
+    headline.textContent = "Connect TikTok to see your best times.";
+    note.textContent = "";
+    return;
+  }
+  const bestDay = bestGroup(DAYS, days);
+  const bestTime = bestGroup(TIMES, times);
+  if (!bestDay && !bestTime) {
+    headline.textContent = "Not enough videos yet to be sure.";
+    note.textContent = "Each day or time needs at least " + MIN_VIDEOS + " videos before it counts. Keep posting and check back.";
+    return;
+  }
+  const dayText = bestDay ? DAY_NAMES[DAYS.indexOf(bestDay)] : "";
+  const timeText = bestTime ? bestTime.toLowerCase() + "s" : "";
+  if (bestDay && bestTime) headline.textContent = "Try posting on " + dayText + ", in the " + bestTime.toLowerCase() + ".";
+  else headline.textContent = "Try posting on " + (dayText || timeText) + ".";
+  if (bestTime === "Late night" && bestDay) headline.textContent = "Try posting late at night, on " + dayText + ".";
+  if (bestTime === "Late night" && !bestDay) headline.textContent = "Try posting late at night.";
+  note.textContent = "Based on your last " + videos.length + " videos, comparing typical (median) views so one viral video doesn't skew it." +
+    (videos.length < 15 ? " That's not a lot of videos, so treat it as a hint, not a rule." : "");
 }
 
 // ===================== Idea generator =====================
@@ -1016,6 +1110,7 @@ async function syncTikTok() {
       link: v.share_url,          // the normal TikTok link, as a backup
       // create_time is in seconds since 1970; turn it into a date like "2026-12-14"
       date: v.create_time ? new Date(v.create_time * 1000).toISOString().slice(0, 10) : null,
+      postedAt: v.create_time ? v.create_time * 1000 : null, // the exact moment you posted (for "best time to post")
     }))
   );
   saveVideos();

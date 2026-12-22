@@ -158,6 +158,83 @@ async function writeIdeas(env, theme, examples) {
   return { ideas: found.map(String).slice(0, 5) };
 }
 
+// ---------------------------------------------------------------------
+// Ideas from the Substacks you read
+// ---------------------------------------------------------------------
+// Every Substack has a public "RSS feed" at /feed: a plain list of its newest posts.
+// For safety, this server ONLY opens https addresses that end in /feed, so nobody
+// can use it to open any other website.
+function isFeedAddress(address) {
+  try {
+    const url = new URL(address);
+    return url.protocol === "https:" && url.pathname === "/feed" && !url.search;
+  } catch (error) {
+    return false;
+  }
+}
+
+// RSS is written in XML (tags like <title>...</title>). Grab the text inside one tag.
+function tagText(xml, tag) {
+  const match = xml.match(new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">"));
+  if (!match) return "";
+  return match[1]
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1") // CDATA = "this part is raw text"
+    .replace(/<[^>]+>/g, " ")                        // remove HTML tags
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Download one feed and return its 3 newest posts
+async function readFeed(address) {
+  const response = await fetch(address, { headers: { "User-Agent": "NavsStudio/1.0 (personal RSS reader)" } });
+  if (!response.ok) throw new Error("Substack answered " + response.status + " " + response.statusText);
+  const xml = await response.text();
+  const source = tagText(xml.split("<item")[0], "title");
+  const items = xml.split("<item").slice(1, 4);
+  if (items.length === 0) throw new Error("No posts found in this feed");
+  return items.map((item) => ({
+    source,
+    title: tagText(item, "title"),
+    link: tagText(item, "link"),
+    summary: tagText(item, "description").slice(0, 400),
+  }));
+}
+
+async function substackIdeas(env, feeds) {
+  const posts = [];
+  const errors = [];
+  for (const address of feeds.slice(0, 5)) {   // at most 5 Substacks at a time
+    if (!isFeedAddress(address)) {
+      errors.push({ feed: address, error: "Not a feed address (it must start with https:// and end in /feed)" });
+      continue;
+    }
+    try {
+      posts.push(...(await readFeed(address)));
+    } catch (error) {
+      errors.push({ feed: address, error: String(error.message || error) });
+    }
+  }
+  if (posts.length === 0) return { ideas: [], errors };
+
+  const messages = [
+    { role: "system", content:
+        "You turn newsletter posts into TikTok hooks for a university student creator in Ontario. Their style: one punchy " +
+        "sentence of on-screen text, a perspective-based hot take, said to camera. The hook must be the CREATOR'S OWN " +
+        "opinion inspired by the post's topic. Never copy the writer's sentences. Each hook under 15 words. Answer with JSON only." },
+    { role: "user", content:
+        "Write exactly one hook for each of these posts, in the same order: " + JSON.stringify(posts.map((p) => p.title + ": " + p.summary)) + ". " +
+        'Answer only like this: ["hook for post 1", "hook for post 2", ...]' },
+  ];
+  const result = await env.AI.run(IDEA_MODEL, { messages, max_tokens: 600 });
+  let hooks = readAnswer(result.response, "[", "]");
+  if (hooks && !Array.isArray(hooks)) hooks = hooks.hooks || hooks.ideas || Object.values(hooks)[0];
+  if (!Array.isArray(hooks)) return { ideas: [], errors: errors.concat({ feed: "AI", error: "The AI's answer wasn't readable" }) };
+  const ideas = posts.map((post, i) => ({ idea: String(hooks[i] || ""), title: post.title, link: post.link, source: post.source }))
+                     .filter((idea) => idea.idea);
+  return { ideas, errors };
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -208,6 +285,16 @@ export default {
     }
 
     // Write 5 new hook ideas for your best theme
+    // Turn the newest posts from your Substacks into hook ideas
+    if (path === "/substack") {
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      try {
+        return reply(await substackIdeas(env, Array.isArray(body.feeds) ? body.feeds : []));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
+    }
+
     if (path === "/ideas") {
       if (!env.AI) return reply({ error: "no-ai" }, 500);
       try {

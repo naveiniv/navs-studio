@@ -504,10 +504,6 @@ document.getElementById("video-form").addEventListener("submit", (event) => {
   event.target.reset();
 });
 
-// The sticky note on the chart saves as you type
-const growthNote = document.getElementById("growth-note");
-growthNote.value = localStorage.getItem("growthNote") || "";
-growthNote.addEventListener("input", () => localStorage.setItem("growthNote", growthNote.value));
 
 // ===================== Growth chart =====================
 // An SVG is a drawing made of shapes. We build the shapes with code.

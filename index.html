@@ -78,7 +78,7 @@
       <div class="mag-hero">
         <p class="mag-total" id="total-followers">0</p>
         <div class="mag-hero-text">
-          <p class="mag-sub">followers across TikTok + Instagram</p>
+          <p class="mag-sub">followers on TikTok</p>
           <p class="mag-quote" id="growth-quote">Log your first numbers below.</p>
         </div>
         <!-- Round tilted sticker: how much you grew since last time -->
@@ -99,12 +99,6 @@
           <p class="mag-label">Your videos</p>
           <p class="hint">Names come from the words on each video. Click the cover to play it.</p>
           <ol class="video-list" id="top-videos"></ol>
-          <!-- Add a video by hand (for Instagram, or anything TikTok doesn't send) -->
-          <form id="video-form" class="video-form">
-            <input id="video-title" type="text" placeholder="Video name" required>
-            <input id="video-views" type="number" min="0" placeholder="Views" required>
-            <button type="submit" class="round-btn" aria-label="Add video">+</button>
-          </form>
         </div>
       </div>
 
@@ -122,11 +116,6 @@
             </div>
             <p class="platform-number"><span id="tiktok-count">0</span> <small class="change tiktok" id="tiktok-change"></small></p>
             <svg class="sparkline" id="tiktok-spark" viewBox="0 0 200 40"></svg>
-          </div>
-          <div class="platform">
-            <p class="mag-label">Instagram</p>
-            <p class="platform-number"><span id="instagram-count">0</span> <small class="change instagram" id="instagram-change"></small></p>
-            <svg class="sparkline" id="instagram-spark" viewBox="0 0 200 40"></svg>
           </div>
         </div>
 
@@ -149,7 +138,6 @@
         <h3>Log your numbers</h3>
         <label>Date <input id="log-date" type="date" required></label>
         <label>TikTok followers <input id="log-tiktok" type="number" min="0" required></label>
-        <label>Instagram followers <input id="log-instagram" type="number" min="0" required></label>
         <button type="submit" class="primary-btn">Save</button>
       </form>
     </section>

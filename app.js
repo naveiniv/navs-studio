@@ -388,7 +388,7 @@ document.getElementById("sticker-btn").addEventListener("click", () => {
 
 // ===================== Growth =====================
 // Each time you log your numbers we save one "snapshot":
-//   { date: "2026-12-20", tiktok: 1200, instagram: 800 }
+//   { date: "2026-12-20", tiktok: 1200 }
 // All snapshots live in a list, saved in the browser under the name "growth".
 let snapshots = JSON.parse(localStorage.getItem("growth")) || [];
 let topVideos = JSON.parse(localStorage.getItem("topVideos")) || [];
@@ -424,15 +424,13 @@ function renderGrowth() {
   const latest = snapshots[snapshots.length - 1];             // the newest snapshot
   const before = snapshots[snapshots.length - 2] || latest;    // the one before it (or the same one if there's only one)
 
-  const total = latest.tiktok + latest.instagram;
-  const totalBefore = before.tiktok + before.instagram;
+  const total = latest.tiktok;
+  const totalBefore = before.tiktok;
   const gained = total - totalBefore;
 
   document.getElementById("total-followers").textContent = nice(total);
   document.getElementById("tiktok-count").textContent = nice(latest.tiktok);
-  document.getElementById("instagram-count").textContent = nice(latest.instagram);
   document.getElementById("tiktok-change").textContent = changeText(latest.tiktok - before.tiktok);
-  document.getElementById("instagram-change").textContent = changeText(latest.instagram - before.instagram);
 
   // The round sticker: growth in % since the last snapshot
   const percent = totalBefore > 0 ? Math.round((gained / totalBefore) * 100) : 0;
@@ -634,7 +632,6 @@ document.getElementById("growth-form").addEventListener("submit", (event) => {
   const snapshot = {
     date: logDate.value,
     tiktok: Number(document.getElementById("log-tiktok").value),       // inputs give text, Number() turns it into a number
-    instagram: Number(document.getElementById("log-instagram").value),
   };
   snapshots = snapshots.filter((other) => other.date !== snapshot.date); // logging the same day twice replaces it
   snapshots.push(snapshot);
@@ -645,17 +642,6 @@ document.getElementById("growth-form").addEventListener("submit", (event) => {
   logDate.value = today();
 });
 
-// + button for top videos
-document.getElementById("video-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  topVideos.push({
-    title: document.getElementById("video-title").value.trim(),
-    views: Number(document.getElementById("video-views").value),
-  });
-  saveVideos();
-  renderVideos();
-  event.target.reset();
-});
 
 
 // ===================== Growth chart =====================
@@ -710,17 +696,14 @@ function drawChart() {
   }
 
   const tiktok = snapshots.map((s) => s.tiktok);
-  const instagram = snapshots.map((s) => s.instagram);
-  // Each line gets its OWN scale (its lowest point at the bottom, highest at the top).
-  // TikTok and Instagram are very different sizes, so on one shared scale
-  // both lines would look flat and you couldn't see your progress.
+  // The line's lowest point sits at the bottom and its highest at the top,
+  // so even small growth is easy to see.
   const low = Math.min(...tiktok);
   const high = Math.max(...tiktok);
 
   // Points are worked out in a box that starts after the side labels
   const shift = (points) => points.map((p) => ({ x: p.x + LEFT, y: p.y }));
   const tikPoints = shift(toPoints(tiktok, W - LEFT, H - 20, low, high, PAD));
-  const igPoints = shift(toPoints(instagram, W - LEFT, H - 20, Math.min(...instagram), Math.max(...instagram), PAD));
 
   // Side labels: your lowest and highest TikTok follower counts
   svg.appendChild(svgShape("text", { x: LEFT - 6, y: PAD + 4, "text-anchor": "end", class: "chart-axis" })).textContent = nice(high);
@@ -730,7 +713,6 @@ function drawChart() {
   const bottom = H - 20 - PAD;
   const fill = pathFrom(tikPoints) + " L " + tikPoints[tikPoints.length - 1].x + " " + bottom + " L " + tikPoints[0].x + " " + bottom + " Z";
   svg.appendChild(svgShape("path", { d: fill, fill: "rgba(236, 196, 195, 0.55)" }));
-  svg.appendChild(svgShape("path", { d: pathFrom(igPoints), fill: "none", stroke: "#928E5E", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
   svg.appendChild(svgShape("path", { d: pathFrom(tikPoints), fill: "none", stroke: "#B97D7B", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
   // A dot on the newest TikTok point, so "today" stands out
   const last = tikPoints[tikPoints.length - 1];
@@ -796,7 +778,6 @@ function drawSparkline(id, values, color) {
 function drawGrowthCharts() {
   drawChart();
   drawSparkline("tiktok-spark", snapshots.map((s) => s.tiktok), "#B97D7B");
-  drawSparkline("instagram-spark", snapshots.map((s) => s.instagram), "#928E5E");
 }
 
 // ===================== Connect TikTok =====================
@@ -884,10 +865,8 @@ async function syncTikTok() {
   const stats = await askServer("/stats", { access_token: tiktokAuth.access_token });
   if (!stats.user) return showTikTokStatus("Couldn't load stats right now.");
 
-  // Today's snapshot: TikTok from the API, Instagram stays what you typed last
-  const latest = snapshots[snapshots.length - 1];
-  const todays = snapshots.find((s) => s.date === today());
-  const snapshot = { date: today(), tiktok: stats.user.follower_count, instagram: todays ? todays.instagram : latest ? latest.instagram : 0 };
+  // Today's snapshot: your follower count from TikTok
+  const snapshot = { date: today(), tiktok: stats.user.follower_count };
   snapshots = snapshots.filter((s) => s.date !== snapshot.date).concat(snapshot);
   snapshots.sort((a, b) => a.date.localeCompare(b.date));
   saveGrowth();

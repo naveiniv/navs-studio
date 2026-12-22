@@ -298,6 +298,57 @@ document.getElementById("add-note-btn").addEventListener("click", () => {
   boardItems.lastChild.querySelector("textarea").focus();
 });
 
+// ===================== Voice notes =====================
+// The browser can turn speech into text ("speech recognition").
+// Chrome calls it webkitSpeechRecognition, so we check for both names.
+const Listener = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voiceButton = document.getElementById("voice-btn");
+const voiceStatus = document.getElementById("voice-status");
+let listening = null; // the listener while it's on, otherwise null
+
+function showVoice(text) {
+  voiceStatus.hidden = !text;
+  voiceStatus.textContent = text;
+}
+
+voiceButton.addEventListener("click", () => {
+  if (!Listener) return showVoice("This browser can't listen. Try Chrome or Safari.");
+  if (listening) return listening.stop(); // tapping again = done talking
+
+  listening = new Listener();
+  listening.lang = "en-CA";          // Canadian English
+  listening.interimResults = true;   // show the words while you're still talking
+  let words = "";
+
+  listening.onresult = (event) => {
+    // The results come in pieces; glue them together into one sentence
+    words = Array.from(event.results).map((result) => result[0].transcript).join("");
+    showVoice("\u201C" + words + "\u201D");
+  };
+  listening.onerror = (event) => {
+    if (event.error === "not-allowed") showVoice("Allow the microphone for this site, then try again.");
+    else if (event.error === "no-speech") showVoice("I didn't hear anything. Tap and try again.");
+    else showVoice("Couldn't listen: " + event.error);
+  };
+  listening.onend = () => {
+    // Done listening: turn the words into a sticky note
+    listening = null;
+    voiceButton.classList.remove("recording");
+    voiceButton.innerHTML = "&#127908; Say an idea";
+    const idea = words.trim();
+    if (idea) {
+      addNote(idea.charAt(0).toUpperCase() + idea.slice(1)); // start with a capital letter
+      showVoice("Pinned to your board!");
+      setTimeout(() => showVoice(""), 2500);
+    }
+  };
+
+  listening.start();
+  voiceButton.classList.add("recording");
+  voiceButton.textContent = "\u25CF Listening... tap when done";
+  showVoice("Say your idea...");
+});
+
 // + Photo: shrink the picture first so it fits in the browser's storage
 document.getElementById("photo-input").addEventListener("change", (event) => {
   const file = event.target.files[0];

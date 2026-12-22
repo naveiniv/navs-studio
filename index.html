@@ -46,6 +46,8 @@
           <h3 class="section-title">My board</h3>
           <div class="board-actions">
             <button id="add-note-btn" class="pill-btn" type="button">+ Sticky note</button>
+            <!-- Say an idea out loud and it becomes a sticky note -->
+            <button id="voice-btn" class="pill-btn" type="button">&#127908; Say an idea</button>
             <!-- The real file picker is hidden; the label is the button you see -->
             <label class="pill-btn" for="photo-input">+ Photo</label>
             <button id="sticker-btn" class="pill-btn" type="button">+ Sticker</button>
@@ -53,6 +55,7 @@
             <input id="photo-input" type="file" accept="image/*" hidden>
           </div>
         </div>
+        <p id="voice-status" class="hint voice-status" hidden></p>
         <!-- Sticker tray: opens with "+ Sticker". Click a sticker to put it on the board. -->
         <div id="sticker-tray" hidden></div>
         <div id="corkboard">

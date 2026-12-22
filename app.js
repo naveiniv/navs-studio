@@ -535,26 +535,47 @@ function pathFrom(points) {
   return points.map((p, i) => (i === 0 ? "M " : "L ") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join(" ");
 }
 
-// The big chart: TikTok line in Blossom with a soft pink fill under it, Instagram line in Meadow
+// Which chart is showing: "followers" (lines over time) or "views" (one bar per video)
+let chartMode = "followers";
+const short = (date) => new Date(date + "T12:00").toLocaleDateString("en", { month: "short", day: "numeric" });
+
 function drawChart() {
   const svg = document.getElementById("growth-chart");
   svg.innerHTML = ""; // wipe the old drawing first
-  const W = 400, H = 200, PAD = 14;
+  if (chartMode === "views") return drawViewsChart(svg);
 
-  if (snapshots.length < 2) {
+  document.getElementById("chart-headline").textContent = "Slow and steady, then whoosh.";
+  const W = 400, H = 200, PAD = 14, LEFT = 44; // LEFT leaves room for the numbers on the side
+
+  if (snapshots.length === 0) {
     svg.appendChild(svgShape("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "chart-empty" }))
-       .textContent = "Log your numbers twice to see a chart";
+       .textContent = "Connect TikTok or log your numbers to start";
+    return;
+  }
+  if (snapshots.length === 1) {
+    // Day one: just one dot, and a promise of more
+    svg.appendChild(svgShape("circle", { cx: W / 2, cy: H / 2 - 20, r: 6, fill: "#B97D7B" }));
+    svg.appendChild(svgShape("text", { x: W / 2, y: H / 2 + 20, "text-anchor": "middle", class: "chart-empty" }))
+       .textContent = "Day 1! A new dot appears each day you sync.";
     return;
   }
 
   const tiktok = snapshots.map((s) => s.tiktok);
   const instagram = snapshots.map((s) => s.instagram);
-  // Both lines share one scale, so you can compare them fairly
-  const low = Math.min(...tiktok, ...instagram);
-  const high = Math.max(...tiktok, ...instagram);
+  // Each line gets its OWN scale (its lowest point at the bottom, highest at the top).
+  // TikTok and Instagram are very different sizes, so on one shared scale
+  // both lines would look flat and you couldn't see your progress.
+  const low = Math.min(...tiktok);
+  const high = Math.max(...tiktok);
 
-  const tikPoints = toPoints(tiktok, W, H - 20, low, high, PAD);
-  const igPoints = toPoints(instagram, W, H - 20, low, high, PAD);
+  // Points are worked out in a box that starts after the side labels
+  const shift = (points) => points.map((p) => ({ x: p.x + LEFT, y: p.y }));
+  const tikPoints = shift(toPoints(tiktok, W - LEFT, H - 20, low, high, PAD));
+  const igPoints = shift(toPoints(instagram, W - LEFT, H - 20, Math.min(...instagram), Math.max(...instagram), PAD));
+
+  // Side labels: your lowest and highest TikTok follower counts
+  svg.appendChild(svgShape("text", { x: LEFT - 6, y: PAD + 4, "text-anchor": "end", class: "chart-axis" })).textContent = nice(high);
+  svg.appendChild(svgShape("text", { x: LEFT - 6, y: H - 20 - PAD + 4, "text-anchor": "end", class: "chart-axis" })).textContent = nice(low);
 
   // The fill: the TikTok line, then down to the bottom, back to the start ("Z" closes the shape)
   const bottom = H - 20 - PAD;
@@ -562,12 +583,57 @@ function drawChart() {
   svg.appendChild(svgShape("path", { d: fill, fill: "rgba(236, 196, 195, 0.55)" }));
   svg.appendChild(svgShape("path", { d: pathFrom(igPoints), fill: "none", stroke: "#928E5E", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
   svg.appendChild(svgShape("path", { d: pathFrom(tikPoints), fill: "none", stroke: "#B97D7B", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  // A dot on the newest TikTok point, so "today" stands out
+  const last = tikPoints[tikPoints.length - 1];
+  svg.appendChild(svgShape("circle", { cx: last.x, cy: last.y, r: 5, fill: "#B97D7B" }));
 
   // Dates under both ends of the chart
-  const short = (date) => new Date(date + "T12:00").toLocaleDateString("en", { month: "short", day: "numeric" });
-  svg.appendChild(svgShape("text", { x: PAD, y: H - 2, class: "chart-date" })).textContent = short(snapshots[0].date);
+  svg.appendChild(svgShape("text", { x: LEFT + PAD, y: H - 2, class: "chart-date" })).textContent = short(snapshots[0].date);
   svg.appendChild(svgShape("text", { x: W - PAD, y: H - 2, "text-anchor": "end", class: "chart-date" })).textContent = short(snapshots[snapshots.length - 1].date);
 }
+
+// Video views: one bar per TikTok video, oldest on the left, newest on the right
+function drawViewsChart(svg) {
+  document.getElementById("chart-headline").textContent = "Every video, side by side.";
+  const W = 400, H = 200, PAD = 14, BOTTOM = H - 20;
+
+  const videos = topVideos.filter((v) => v.source === "tiktok" && v.date)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-12); // the 12 newest
+  if (videos.length === 0) {
+    svg.appendChild(svgShape("text", { x: W / 2, y: H / 2, "text-anchor": "middle", class: "chart-empty" }))
+       .textContent = "Connect TikTok to see your video views";
+    return;
+  }
+
+  const most = Math.max(...videos.map((v) => v.views)) || 1;
+  const slot = (W - PAD * 2) / videos.length; // how much width each bar gets
+  videos.forEach((video, i) => {
+    const height = (video.views / most) * (BOTTOM - PAD - 14); // tallest bar = most views
+    const x = PAD + i * slot + slot * 0.15;
+    const bar = svgShape("rect", { x: x, y: BOTTOM - height, width: slot * 0.7, height: height, rx: 4,
+                                   fill: video.views === most ? "#B97D7B" : "#ECC4C3" });
+    // Hovering a bar shows its title and views (the browser's little tooltip)
+    bar.appendChild(svgShape("title", {})).textContent = video.title + " \u00B7 " + nice(video.views) + " views";
+    svg.appendChild(bar);
+    if (video.views === most) {
+      svg.appendChild(svgShape("text", { x: x + slot * 0.35, y: BOTTOM - height - 4, "text-anchor": "middle", class: "chart-bar-label" }))
+         .textContent = nice(video.views);
+    }
+  });
+  svg.appendChild(svgShape("text", { x: PAD, y: H - 2, class: "chart-date" })).textContent = short(videos[0].date);
+  svg.appendChild(svgShape("text", { x: W - PAD, y: H - 2, "text-anchor": "end", class: "chart-date" })).textContent = short(videos[videos.length - 1].date);
+}
+
+// Clicking Followers / Video views switches the chart
+document.querySelectorAll("#chart-tabs .chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#chart-tabs .chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    chartMode = chip.dataset.chart;
+    drawChart();
+  });
+});
 
 // The tiny line under each platform's number
 function drawSparkline(id, values, color) {
@@ -679,7 +745,13 @@ async function syncTikTok() {
 
   // Your TikTok videos replace the TikTok ones in "Top 3" (videos you typed in yourself stay)
   topVideos = topVideos.filter((v) => v.source !== "tiktok").concat(
-    stats.videos.map((v) => ({ title: v.title || v.video_description || "Untitled", views: v.view_count, source: "tiktok" }))
+    stats.videos.map((v) => ({
+      title: v.title || v.video_description || "Untitled",
+      views: v.view_count,
+      source: "tiktok",
+      // create_time is in seconds since 1970; turn it into a date like "2026-12-14"
+      date: v.create_time ? new Date(v.create_time * 1000).toISOString().slice(0, 10) : null,
+    }))
   );
   saveVideos();
 

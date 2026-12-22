@@ -259,3 +259,9 @@ body.legal { display: block; }
 /* Connect TikTok row */
 .connect-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
 .connect-row .pill-btn { border: 1px solid var(--blossom); color: var(--blossom); }
+
+/* Chart tabs + labels */
+.chart-tabs { margin-bottom: 8px; }
+.chart-tabs .chip { padding: 5px 12px; font-size: 12px; }
+.chart-axis { font-size: 10px; font-weight: 700; fill: var(--blossom); }
+.chart-bar-label { font-size: 10px; font-weight: 700; fill: var(--blossom); }

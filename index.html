@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nav's Studio</title>
-  <!-- Load the fonts from Google Fonts: Fraunces (headings) and DM Sans (everything else) -->
+  <!-- Load the fonts from Google Fonts: Cormorant Garamond (headings) and DM Sans (everything else) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,600;1,400;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,15 +17,17 @@
     <p class="brand-sub">your creator space</p>
     <!-- One button per tab. data-tab says which section it opens. -->
     <nav>
-      <button class="tab active" data-tab="ideas"><span class="icon">💡</span>Ideas</button>
-      <button class="tab" data-tab="growth"><span class="icon">📈</span>Growth</button>
-      <button class="tab" data-tab="editor"><span class="icon">✂️</span>Video editor</button>
+      <button class="tab active" data-tab="ideas"><img class="icon" src="assets/stickers/cute-letters.png" alt="">Ideas</button>
+      <button class="tab" data-tab="growth"><img class="icon" src="assets/stickers/cute-strawberries.png" alt="">Growth</button>
+      <button class="tab" data-tab="editor"><img class="icon" src="assets/stickers/cute-camera.png" alt="">Video editor</button>
     </nav>
     <!-- Growth coach: opens a chat that answers from your real numbers -->
     <button id="coach-open" class="ai-box" type="button">
       <b>✦ Growth coach</b>
       <span>Ask about your numbers</span>
     </button>
+    <!-- A pressed flower in the corner of the journal (one of your stickers) -->
+    <img class="side-flowers" src="assets/stickers/cat-latte.png" alt="">
     <p class="quote">"Post the thing.<br>Perfect is boring."</p>
   </header>
 
@@ -79,15 +81,16 @@
           <p id="substack-status" class="hint"></p>
           <ul id="substack-ideas" class="idea-cards"></ul>
         </div>
+        <!-- The frame holds the rose vines that wrap the board's corners -->
+        <div class="board-frame">
         <div id="corkboard">
           <!-- A few decorations that are always there (made with CSS only) -->
-          <div class="deco deco-tag">ideas board ♡</div>
           <div class="deco deco-tape deco-tape-1"></div>
           <div class="deco deco-tape deco-tape-2"></div>
           <div class="deco deco-dots"></div>
-          <div class="deco deco-ticket">ADMIT ONE<br><b>CONTENT DAY</b></div>
           <!-- JavaScript adds your notes and photos here -->
           <div id="board-items"></div>
+        </div>
         </div>
 
       </div>
@@ -120,7 +123,7 @@
           <div id="theme-bars"></div>
           <!-- Idea generator: new hooks for your best theme, straight onto your cork board -->
           <div class="idea-maker">
-            <button id="ideas-btn" class="primary-btn" type="button">&#10024; Give me 5 ideas</button>
+            <button id="ideas-btn" class="primary-btn" type="button">Give me 5 ideas</button>
             <p id="ideas-status" class="hint"></p>
             <ul id="ideas-list" class="ideas-list"></ul>
           </div>
@@ -181,6 +184,43 @@
         <label>TikTok followers <input id="log-tiktok" type="number" min="0" required></label>
         <button type="submit" class="primary-btn">Save</button>
       </form>
+          <!-- A pile of stickers at the bottom of the page. Hover over one and it wiggles. -->
+      <div class="sticker-pile" aria-hidden="true" style="height: 519px">
+        <img src="assets/stickers/pile-moth-big.png" alt="" style="left: 0.0%; top: 4px; width: 312px; --tilt: -2deg">
+        <img src="assets/stickers/pile-fairy.png" alt="" style="left: 28.89%; top: -4px; width: 162px; --tilt: -5deg">
+        <img src="assets/stickers/pile-journal-girl.png" alt="" style="left: 43.89%; top: -4px; width: 190px; --tilt: 7deg">
+        <img src="assets/stickers/pile-star.png" alt="" style="left: 61.67%; top: 3px; width: 156px; --tilt: -10deg">
+        <img src="assets/stickers/pile-dot-card.png" alt="" style="left: 76.11%; top: -1px; width: 154px; --tilt: 9deg">
+        <img src="assets/stickers/pile-lilac-butterfly.png" alt="" style="left: 43.89%; top: 123px; width: 141px; --tilt: -9deg">
+        <img src="assets/stickers/pile-dnd-bunny.png" alt="" style="left: 76.11%; top: 142px; width: 145px; --tilt: 10deg">
+        <img src="assets/stickers/pile-label.png" alt="" style="left: 0.0%; top: 147px; width: 214px; --tilt: 7deg">
+        <img src="assets/stickers/pile-cat.png" alt="" style="left: 57.22%; top: 145px; width: 131px; --tilt: 2deg">
+        <img src="assets/stickers/pile-green-butterfly.png" alt="" style="left: 20.0%; top: 188px; width: 134px; --tilt: -8deg">
+        <img src="assets/stickers/pile-pink-butterfly.png" alt="" style="left: 32.78%; top: 188px; width: 113px; --tilt: 8deg">
+        <img src="assets/stickers/pile-pink-flower.png" alt="" style="left: 0.0%; top: 221px; width: 140px; --tilt: -2deg">
+        <img src="assets/stickers/pile-flower-stamp.png" alt="" style="left: 43.33%; top: 253px; width: 119px; --tilt: -2deg">
+        <img src="assets/stickers/pile-blossoms.png" alt="" style="left: 69.44%; top: 267px; width: 127px; --tilt: 8deg">
+        <img src="assets/stickers/pile-face.png" alt="" style="left: 90.56%; top: 2px; width: 71px; --tilt: -5deg">
+        <img src="assets/stickers/pile-bunnies.png" alt="" style="left: 0.0%; top: 331px; width: 214px; --tilt: 3deg">
+        <img src="assets/stickers/pile-sun.png" alt="" style="left: 90.0%; top: 193px; width: 99px; --tilt: 2deg">
+        <img src="assets/stickers/pile-green-flower.png" alt="" style="left: 54.44%; top: 273px; width: 110px; --tilt: -4deg">
+        <img src="assets/stickers/pile-swan-stamp.png" alt="" style="left: 81.67%; top: 314px; width: 142px; --tilt: -2deg">
+        <img src="assets/stickers/pile-hamster.png" alt="" style="left: 20.0%; top: 309px; width: 131px; --tilt: 9deg">
+        <img src="assets/stickers/pile-eyes.png" alt="" style="left: 32.22%; top: 365px; width: 164px; --tilt: -9deg">
+        <img src="assets/stickers/pile-great-things.png" alt="" style="left: 65.0%; top: 372px; width: 150px; --tilt: -4deg">
+        <img src="assets/stickers/pile-art-therapy.png" alt="" style="left: 78.89%; top: 390px; width: 219px; --tilt: 3deg">
+        <img src="assets/stickers/pile-lily.png" alt="" style="left: 47.78%; top: 374px; width: 114px; --tilt: 5deg">
+        <img src="assets/stickers/pile-love-stamp.png" alt="" style="left: 0.0%; top: 372px; width: 101px; --tilt: 6deg">
+        <img src="assets/stickers/pile-flower-button.png" alt="" style="left: 9.44%; top: 372px; width: 104px; --tilt: -4deg">
+        <img src="assets/stickers/pile-tulips.png" alt="" style="left: 19.44%; top: 393px; width: 94px; --tilt: -2deg">
+        <img src="assets/stickers/pile-bird.png" alt="" style="left: 78.89%; top: 417px; width: 92px; --tilt: -9deg">
+        <img src="assets/stickers/pile-hummingbird.png" alt="" style="left: 87.78%; top: 419px; width: 103px; --tilt: -7deg">
+        <img src="assets/stickers/pile-rose.png" alt="" style="left: 28.33%; top: 422px; width: 87px; --tilt: 3deg">
+        <img src="assets/stickers/pile-button.png" alt="" style="left: 36.67%; top: 419px; width: 83px; --tilt: -5deg">
+        <img src="assets/stickers/pile-heart.png" alt="" style="left: 58.33%; top: 424px; width: 88px; --tilt: -7deg">
+        <img src="assets/stickers/pile-heart-2.png" alt="" style="left: 66.67%; top: 426px; width: 66px; --tilt: 4deg">
+        <img src="assets/stickers/pile-heart-3.png" alt="" style="left: 72.78%; top: 428px; width: 65px; --tilt: -8deg">
+      </div>
     </section>
 
     <!-- ================= EDITOR TAB ================= -->

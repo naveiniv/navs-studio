@@ -1,14 +1,18 @@
-/* ---------- Colour palette (strawberry matcha) ----------
-   Name each colour once here, then use it anywhere with var(--name). */
+/* ---------- Colour palette (pressed flower journal) ----------
+   Name each colour once here, then use it anywhere with var(--name).
+   The old names are kept so every part of the app picks up the new colours. */
 :root {
-  --fog: #DDD3C9;       /* Warm Fog: borders, empty boxes */
-  --berry: #ECC4C3;     /* Berry Good: active menu item, tags */
-  --blossom: #B97D7B;   /* Usu Koubai Blossom: main button, labels */
-  --meadow: #928E5E;    /* Meadow Mauve: small text */
-  --sidebar: #575527;   /* Soldier Green: sidebar */
-  --paper: #F3EEE8;     /* page background */
-  --cream: #FBF8F4;     /* cards and panels */
-  --ink: #33321F;       /* body text */
+  --fog: #E6D9D2;       /* Petal: borders, empty boxes */
+  --berry: #E9CFCF;     /* Dusty rose: active menu item, tags */
+  --blossom: #9B6B78;   /* Mauve: main button, labels */
+  --meadow: #8C7A80;    /* Faded mauve: small text */
+  --sidebar: #6E4555;   /* Plum: headings and dark accents */
+  --paper: #F4EEE6;     /* paper background */
+  --cream: #FFFDF9;     /* cards and panels */
+  --ink: #4A3A40;       /* body text */
+  --sage: #A8B394;      /* pressed leaves */
+  --rose: #C99A9E;      /* stamps and washi tape */
+  --powder: #B8C4CF;    /* powder blue */
 }
 
 /* ---------- Basics ---------- */
@@ -16,7 +20,7 @@
 body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; background: var(--paper); color: var(--ink); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-h1, h2, h3 { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; margin: 0; }
 .hint { font-size: 13px; color: var(--meadow); margin: 0; }
 [hidden] { display: none !important; }
 
@@ -44,7 +48,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .ai-box { margin-top: auto; text-align: left; cursor: pointer; font: inherit; font-size: 14px; transition: background 0.15s; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--berry); }
 .ai-box span { font-size: 12px; color: var(--fog); opacity: 0.8; }
 /* margin-top: auto above pushes the AI box and quote to the bottom of the sidebar */
-.quote { font-family: "Fraunces", Georgia, serif; font-style: italic; color: var(--fog); font-size: 15px; line-height: 1.4; margin: 20px 0 0; }
+.quote { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; color: var(--fog); font-size: 15px; line-height: 1.4; margin: 20px 0 0; }
 
 /* ---------- Buttons and chips ---------- */
 .primary-btn { border: none; border-radius: 999px; padding: 10px 20px; background: var(--blossom); color: #fff; font-weight: 500; }
@@ -85,11 +89,11 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .drawer-sub .hint { font-family: "DM Sans", sans-serif; font-style: normal; }
 .fresh { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
 .fresh .swatch { width: 44px; height: 44px; border-radius: 8px; flex: none; }
-.fresh p { flex: 1; margin: 0; font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 15px; color: var(--sidebar); }
+.fresh p { flex: 1; margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 15px; color: var(--sidebar); }
 .fresh button { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--sidebar); color: var(--paper); flex: none; }
 .tool-list { list-style: none; padding: 0; margin: 0; }
 .tool-list li { background: var(--cream); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.tool-list p { flex: 1 1 100%; margin: 0; font-family: "Fraunces", Georgia, serif; font-style: italic; }
+.tool-list p { flex: 1 1 100%; margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; }
 .tool-list small { font-size: 12px; color: var(--meadow); }
 .tool-list button { border: 1px solid var(--fog); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
 .tool-list .tag { background: var(--berry); }
@@ -121,7 +125,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 /* Sticky note */
 .note { width: 170px; height: 170px; padding: 26px 14px 10px; display: flex; flex-direction: column; }
 .note textarea { flex: 1; width: 100%; border: none; background: transparent; resize: none; outline: none; cursor: text;
-                 font-family: "Fraunces", Georgia, serif; font-size: 16px; line-height: 1.35; }
+                 font-family: "Cormorant Garamond", Georgia, serif; font-size: 16px; line-height: 1.35; }
 .note textarea::placeholder { color: rgba(51, 50, 31, 0.45); }
 /* The five palette colours. The two dark ones get light text so you can read it. */
 .note-fog     { background: var(--fog); }
@@ -141,7 +145,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .polaroid { width: 190px; background: #FFFDF9; padding: 10px 10px 6px; }
 .polaroid img { display: block; width: 100%; height: 170px; object-fit: cover; pointer-events: none; }
 .polaroid input { width: 100%; border: none; background: transparent; outline: none; text-align: center; cursor: text;
-                  font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 14px; padding: 8px 0 4px; }
+                  font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 14px; padding: 8px 0 4px; }
 .tape { position: absolute; top: -12px; left: 50%; width: 84px; height: 24px; margin-left: -42px; transform: rotate(-4deg);
         background: repeating-linear-gradient(45deg, rgba(236, 196, 195, 0.85) 0 6px, rgba(251, 248, 244, 0.85) 6px 12px); }
 
@@ -157,7 +161,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 /* Fixed decorations */
 .deco { position: absolute; pointer-events: none; }
 .deco-tag { top: 22px; right: 28px; background: #FFFDF9; padding: 8px 16px; transform: rotate(4deg);
-            font-family: "Fraunces", Georgia, serif; font-style: italic; color: var(--blossom); box-shadow: 0 3px 6px rgba(60, 35, 15, 0.25); }
+            font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; color: var(--blossom); box-shadow: 0 3px 6px rgba(60, 35, 15, 0.25); }
 .deco-tape { width: 90px; height: 22px; background: repeating-linear-gradient(90deg, rgba(146, 142, 94, 0.55) 0 8px, rgba(251, 248, 244, 0.6) 8px 16px); }
 .deco-tape-1 { top: 10px; right: 150px; transform: rotate(-20deg); }
 .deco-tape-2 { bottom: 26px; left: 30px; transform: rotate(12deg); background: rgba(236, 196, 195, 0.75); }
@@ -188,16 +192,16 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 
 /* Hero row: giant number on the left, words in the middle, sticker on the right */
 .mag-hero { display: flex; align-items: center; gap: 36px; padding: 10px 0 24px; border-bottom: 1px solid rgba(87, 85, 39, 0.3); }
-.mag-total { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 170px; line-height: 1;
+.mag-total { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 170px; line-height: 1;
              letter-spacing: -0.04em; color: var(--sidebar); margin: 0; }
 .mag-hero-text { flex: 1; }
-.mag-sub { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 30px; margin: 0 0 12px; }
-.mag-quote { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; font-size: 24px; color: var(--blossom); margin: 0; }
+.mag-sub { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 30px; margin: 0 0 12px; }
+.mag-quote { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; font-size: 24px; color: var(--blossom); margin: 0; }
 .mag-sticker { width: 120px; height: 120px; border-radius: 50%; background: var(--berry); transform: rotate(12deg);
                display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none;
                box-shadow: 0 6px 14px rgba(51, 50, 31, 0.15); }
-.mag-sticker b { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 34px; color: var(--sidebar); }
-.mag-sticker span { font-family: "Caveat", cursive; font-size: 18px; color: var(--sidebar); }
+.mag-sticker b { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 34px; color: var(--sidebar); }
+.mag-sticker span { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 18px; color: var(--sidebar); }
 
 /* Three columns. Every column after the first gets a thin line on its left. */
 .mag-columns { display: grid; grid-template-columns: 1fr 1.6fr 1.1fr; margin-top: 28px; }
@@ -209,7 +213,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 
 /* Column 1: platforms */
 .platform { margin-bottom: 28px; }
-.platform-number { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 60px; line-height: 1; color: var(--sidebar); margin: 0 0 8px; }
+.platform-number { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 60px; line-height: 1; color: var(--sidebar); margin: 0 0 8px; }
 .change { font-family: "DM Sans", sans-serif; font-style: normal; font-size: 15px; font-weight: 700; }
 .change.tiktok { color: var(--blossom); }
 .sparkline { width: 100%; height: 40px; }
@@ -220,7 +224,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 /* Column 3: top 3 videos, numbered 01 02 03 */
 .top-videos { list-style: none; padding: 0; margin: 10px 0 0; counter-reset: top; }
 .top-videos li { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; counter-increment: top; }
-.top-videos li::before { content: "0" counter(top); font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 26px; color: var(--blossom); }
+.top-videos li::before { content: "0" counter(top); font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 26px; color: var(--blossom); }
 
 /* The log form at the bottom: a soft card with the inputs in a row */
 .growth-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-top: 36px; padding: 20px 24px;
@@ -237,7 +241,7 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 
 /* Chart text */
 .chart-date { font-size: 11px; fill: var(--meadow); }
-.chart-empty { font-family: "Caveat", cursive; font-size: 22px; fill: var(--meadow); }
+.chart-empty { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 22px; fill: var(--meadow); }
 
 /* ---------- Terms and privacy pages ---------- */
 /* These pages have no sidebar, so the body is a normal single column */
@@ -279,7 +283,7 @@ body.legal { display: block; }
 /* Theme bars: name, a bar as long as its average views, then the numbers */
 .theme-row { margin-bottom: 16px; }
 .theme-row .theme-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
-.theme-row b { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; color: var(--sidebar); font-size: 17px; }
+.theme-row b { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; color: var(--sidebar); font-size: 17px; }
 .theme-row span { color: var(--meadow); font-size: 12px; }
 .theme-bar { height: 12px; border-radius: 999px; background: rgba(87, 85, 39, 0.08); overflow: hidden; }
 .theme-bar i { display: block; height: 100%; border-radius: 999px; background: var(--berry); }
@@ -292,7 +296,7 @@ body.legal { display: block; }
 .video-list li:nth-child(even) .mini-polaroid { transform: rotate(3deg); }
 .video-info { flex: 1; min-width: 0; }
 .video-name { width: 100%; border: none; background: transparent; padding: 2px 0; outline: none; cursor: text;
-              font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 16px; color: var(--ink); }
+              font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 16px; color: var(--ink); }
 .video-name:focus { border-bottom: 1px solid var(--blossom); }
 .video-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--meadow); }
 .theme-chip { font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; border: 1px solid var(--fog); border-radius: 999px; padding: 2px 8px; font-size: 11px; background: var(--cream); }
@@ -305,7 +309,7 @@ body.legal { display: block; }
 .idea-maker { margin-top: 24px; }
 .idea-maker .hint { margin: 8px 0 0; }
 .ideas-list { list-style: none; padding: 0; margin: 10px 0 0; }
-.ideas-list li { font-family: "Fraunces", Georgia, serif; font-size: 16px; font-weight: 500; line-height: 1.3; color: var(--ink);
+.ideas-list li { font-family: "Cormorant Garamond", Georgia, serif; font-size: 16px; font-weight: 500; line-height: 1.3; color: var(--ink);
                  background: var(--berry); padding: 10px 14px; margin-bottom: 8px; border-radius: 4px;
                  cursor: pointer; box-shadow: 0 2px 4px rgba(51, 50, 31, 0.12); transition: transform 0.15s; }
 .ideas-list li:nth-child(odd) { transform: rotate(-0.6deg); }
@@ -316,7 +320,7 @@ body.legal { display: block; }
 /* ---------- Voice notes ---------- */
 #voice-btn.recording { background: var(--blossom); color: #fff; border-color: var(--blossom); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.7; } }
-.voice-status { font-family: "Caveat", cursive; font-size: 20px; color: var(--blossom); text-align: right; margin: -4px 0 10px; }
+.voice-status { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 20px; color: var(--blossom); text-align: right; margin: -4px 0 10px; }
 
 /* ---------- Best time to post ---------- */
 .best-time { padding: 28px 0; border-bottom: 1px solid rgba(87, 85, 39, 0.3); }
@@ -324,7 +328,7 @@ body.legal { display: block; }
 .best-time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
 .mag-label.small { font-size: 10px; margin-bottom: 10px; }
 .time-row { display: grid; grid-template-columns: 80px 1fr 130px; align-items: center; gap: 12px; margin-bottom: 9px; font-size: 13px; }
-.time-row b { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; color: var(--sidebar); }
+.time-row b { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; color: var(--sidebar); }
 .time-row span { color: var(--meadow); font-size: 12px; }
 .time-row.few { opacity: 0.45; }
 .time-row.best .theme-bar i { background: var(--blossom); }
@@ -337,14 +341,14 @@ body.legal { display: block; }
 .idea-card:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(51, 50, 31, 0.15); }
 .idea-picture { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--berry), var(--fog) 60%, #d9dcc4); display: grid; place-items: center; }
 .idea-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.idea-letter { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 44px; color: rgba(255, 255, 255, 0.85); }
+.idea-letter { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 44px; color: rgba(255, 255, 255, 0.85); }
 .idea-badge { position: absolute; top: 10px; right: 10px; background: var(--sidebar); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: none; }
 .idea-card.pinned { cursor: default; }
 .idea-card.pinned .idea-badge { display: block; }
 .idea-card.pinned .idea-picture img { opacity: 0.6; }
 .idea-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .idea-from { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blossom); }
-.idea-text { margin: 0; font-family: "Fraunces", Georgia, serif; font-size: 19px; font-weight: 600; line-height: 1.25; color: var(--ink); flex: 1; }
+.idea-text { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; font-weight: 600; line-height: 1.25; color: var(--ink); flex: 1; }
 .substack-panel .hint { margin-top: 8px; }
 #substack-edit { margin-left: 8px; font-size: 13px; color: var(--meadow); text-decoration: underline; }
 .substack-box { margin-top: 10px; padding: 12px; border: 1px solid var(--fog); border-radius: 10px; background: #fff; max-width: 420px; }
@@ -364,7 +368,7 @@ body.legal { display: block; }
          padding: 28px; box-shadow: -10px 0 40px rgba(51, 50, 31, 0.15); z-index: 31; display: flex; flex-direction: column; gap: 14px; }
 #coach[hidden], #coach-shade[hidden] { display: none; }
 .coach-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.coach-head h2 { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 26px; margin: 4px 0 0; color: var(--sidebar); }
+.coach-head h2 { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 26px; margin: 4px 0 0; color: var(--sidebar); }
 #coach-close { font-size: 26px; }
 .coach-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
 .bubble { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
@@ -375,3 +379,160 @@ body.legal { display: block; }
 .coach-suggestions .chip { font-size: 12px; }
 .coach-form { display: flex; gap: 8px; }
 .coach-form input { flex: 1; min-width: 0; border: 1px solid var(--fog); border-radius: 999px; padding: 10px 16px; background: #fff; font-size: 14px; }
+
+/* =====================================================================
+   PRESSED FLOWER JOURNAL: the new look
+   Everything below changes how the app looks, not how it works.
+   ===================================================================== */
+
+/* Paper: a cream background with a faint grain, made by an SVG "noise" filter */
+body {
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .3 0 0 0 .08 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+}
+/* Cormorant is a fine, old-style serif: a little bigger and lighter reads best */
+h1, h2, h3 { font-weight: 500; }
+.page-title { font-weight: 500; color: var(--sidebar); }
+.eyebrow { color: var(--sage); letter-spacing: 0.2em; font-size: 11px; }
+
+/* Sidebar: the same paper, with a thin line instead of a dark block */
+#sidebar { background: transparent; color: var(--ink); border-right: 1px solid var(--fog); }
+.brand { color: var(--sidebar); font-size: 38px; font-weight: 600; }
+.brand-sub { color: var(--meadow); opacity: 1; letter-spacing: 0.06em; }
+.tab { color: var(--sidebar); font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; font-weight: 500; border-radius: 4px; }
+.tab:hover { background: rgba(201, 154, 158, 0.18); }
+.tab.active { background: var(--berry); color: var(--sidebar); font-style: italic; font-weight: 600; }
+.ai-box { border: 1px solid var(--fog); background: var(--cream); color: var(--sidebar); border-radius: 4px;
+          box-shadow: 0 2px 6px rgba(80, 50, 55, 0.08); margin-top: 24px; }
+.ai-box b { font-family: "Cormorant Garamond", Georgia, serif; font-size: 18px; font-style: italic; }
+.ai-box span { color: var(--meadow); opacity: 1; }
+.ai-box:hover { background: #fff; }
+.side-flowers { margin-top: auto; width: 190px; align-self: flex-start; margin-left: -6px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(80, 50, 55, 0.2)); }
+.quote { color: var(--meadow); font-size: 17px; }
+
+/* Buttons: softer corners, mauve */
+.primary-btn { border-radius: 4px; letter-spacing: 0.02em; }
+.pill-btn { border-radius: 4px; background: var(--cream); color: var(--sidebar); }
+.chip { border-radius: 4px; }
+.chip.active { background: var(--blossom); border-color: var(--blossom); color: #fff; }
+
+/* Journal cards: white paper with a strip of washi tape on top */
+.journal-card, .mag-columns.insights > .mag-col, .mag-columns.followers > .mag-col, .best-time, .growth-form, .substack-panel {
+  position: relative; background: var(--cream); border: none; border-radius: 2px;
+  box-shadow: 0 2px 8px rgba(80, 50, 55, 0.1); padding: 26px 24px 22px;
+}
+.mag-columns.insights > .mag-col::before, .mag-columns.followers > .mag-col::before, .best-time::before, .mag-hero::before, .growth-form::before, .substack-panel::before {
+  content: ""; position: absolute; top: -11px; left: 50%; width: 96px; height: 24px; margin-left: -48px;
+  transform: rotate(-3deg); background: rgba(201, 154, 158, 0.55);
+}
+/* Every other card gets sage tape, tilted the other way */
+.mag-columns > .mag-col:nth-child(even)::before, .best-time::before { background: rgba(168, 179, 148, 0.6); transform: rotate(2deg); }
+
+/* Growth layout: cards in a row with gaps, instead of thin column lines */
+.mag-eyebrow, .mag-hero { border-bottom: none; }
+.mag-columns { gap: 26px; }
+.mag-col, .mag-col:first-child { padding: 26px 24px 22px; }
+.mag-col + .mag-col { border-left: none; }
+.mag-columns.insights { border-bottom: none; padding-bottom: 0; }
+.best-time { margin-top: 30px; border-bottom: none; }
+.mag-label { color: var(--blossom); letter-spacing: 0.16em; }
+.mag-headline { font-size: 30px; font-style: italic; color: var(--sidebar); }
+
+/* Your follower count on a postage stamp: perforated edge made with a dotted border */
+.mag-total { font-size: 110px; font-weight: 500; color: #fff; background: var(--rose); padding: 14px 30px 18px;
+             border: 8px dotted var(--paper); outline: 8px solid var(--rose); outline-offset: -2px;
+             transform: rotate(-2deg); letter-spacing: -0.02em; box-shadow: 0 4px 10px rgba(80, 50, 55, 0.18); margin: 16px 10px; }
+.mag-sub { font-size: 34px; color: var(--sidebar); }
+.mag-quote { font-size: 26px; font-weight: 500; }
+.mag-sticker { background: var(--sage); }
+.mag-sticker b, .mag-sticker span { color: #fff; }
+.platform-number { color: var(--sidebar); font-weight: 500; }
+
+/* Bars and badges in the new colours */
+.theme-bar { background: #F1E7E2; }
+.theme-bar i { background: var(--sage); }
+.theme-row.best .theme-bar i, .time-row.best .theme-bar i { background: var(--rose); }
+.theme-row b, .time-row b { font-size: 19px; font-weight: 600; }
+.standout { background: var(--rose); }
+.video-name { font-size: 18px; }
+.theme-chip { border-radius: 4px; }
+
+/* Idea lists and cards */
+.ideas-list li { background: #F7ECEB; border-left: 3px solid var(--rose); border-radius: 2px; font-size: 19px; }
+.idea-card { border-radius: 2px; }
+.idea-text { font-size: 21px; }
+
+/* Cork board: a softer frame so it sits nicely on the paper */
+#corkboard { border-color: var(--cream); border-radius: 4px; }
+.note textarea { font-size: 18px; font-weight: 500; }
+.deco-ticket { background: var(--rose); color: #fff; }
+
+/* Drawers (Tools and Growth coach) on paper too */
+#drawer, #coach { background-color: var(--paper); border-radius: 0; border-left: 1px solid var(--fog); }
+.coach-head h2 { font-size: 30px; }
+.bubble { border-radius: 4px; }
+.bubble.user { background: var(--blossom); }
+
+/* A pressed butterfly resting on the corner of the Growth page */
+.mag-hero { position: relative; }
+.mag-hero::after { content: ""; position: absolute; right: 150px; top: -10px; width: 80px; height: 80px; pointer-events: none;
+                   background: url("assets/stickers/butterfly-pink.png") center / contain no-repeat; transform: rotate(14deg); }
+
+/* =====================================================================
+   FLORAL BACKGROUND: the painted flower field behind the whole app.
+   A see-through cream layer sits on top so text stays easy to read.
+   ===================================================================== */
+body {
+  background: linear-gradient(rgba(244, 238, 230, 0.55), rgba(244, 238, 230, 0.55)),
+              url("assets/photos/growth-bg.jpg") center / cover fixed;
+}
+main, .panel { background: transparent; }
+
+/* Cute pictures in the page corners: flowers bottom left, strawberries bottom right.
+   They sit on top; pointer-events: none means clicks go straight through them. */
+body::before, body::after { content: ""; pointer-events: none; z-index: 2; background-repeat: no-repeat; background-size: contain;
+                                          filter: drop-shadow(0 4px 6px rgba(74, 58, 64, 0.18)); }
+body::before { position: fixed; left: 206px; bottom: -18px; width: 120px; height: 172px; transform: rotate(-12deg);
+               background-image: url("assets/stickers/cute-bouquet.png"); }
+body::after { position: fixed; right: 10px; bottom: 8px; width: 120px; height: 120px; transform: rotate(8deg);
+              background-image: url("assets/stickers/cute-strawberries.png"); }
+main { position: relative; z-index: 1; }
+#sidebar { z-index: 1; }
+
+/* Menu icons: little pictures from your sticker sheet instead of emoji */
+.tab img.icon { width: 32px; height: 32px; object-fit: contain; vertical-align: middle; margin-right: 10px; filter: drop-shadow(0 1px 2px rgba(74, 58, 64, 0.2)); }
+
+/* Rose vines with pink bows wrapped around the top-left and bottom-right corners of the board's white frame.
+   pointer-events: none means clicks go straight through them. */
+.board-frame { position: relative; }
+.board-frame::before, .board-frame::after { content: ""; position: absolute; z-index: 3; pointer-events: none; background-repeat: no-repeat;
+                                            background-size: contain; filter: drop-shadow(0 3px 4px rgba(60, 35, 15, 0.2)); }
+.board-frame::before { top: -34px; left: -34px; width: 270px; height: 281px; background-image: url("assets/stickers/vine-corner-top.png"); }
+.board-frame::after { bottom: -34px; right: -34px; width: 231px; height: 281px; background-image: url("assets/stickers/vine-corner-bottom.png"); }
+
+/* The sticker pile at the bottom of Growth. Each sticker has its own spot and tilt (--tilt).
+   Hover over one and it plays the "wiggle" animation: it lifts, grows a little and rocks side to side. */
+.sticker-pile { position: relative; margin: 50px 0 20px; }
+.sticker-pile img { position: absolute; transform: rotate(var(--tilt)); filter: drop-shadow(0 4px 6px rgba(74, 58, 64, 0.22));
+                    transition: transform 0.2s; cursor: pointer; }
+.sticker-pile img:hover { animation: wiggle 0.6s ease-in-out infinite; z-index: 5; }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(var(--tilt)) translateY(-6px) scale(1.08); }
+  25% { transform: rotate(calc(var(--tilt) - 8deg)) translateY(-10px) scale(1.1); }
+  75% { transform: rotate(calc(var(--tilt) + 8deg)) translateY(-10px) scale(1.1); }
+}
+
+/* Follower header: a plain cream card with a strip of tape, like the other cards (no stamp, no bubble) */
+.mag-eyebrow { display: none; }
+.mag-hero { background: var(--cream); padding: 26px 36px; margin: 10px 0 30px; gap: 26px; box-shadow: 0 6px 18px rgba(80, 50, 55, 0.08); }
+.mag-hero::after { display: none; }
+.mag-total { font-size: 92px; color: var(--sidebar); background: none; border: none; outline: none; padding: 0; margin: 0;
+             transform: none; box-shadow: none; }
+.mag-sub { font-size: 28px; margin-bottom: 6px; }
+.mag-quote { font-size: 20px; }
+.mag-sticker { width: auto; height: auto; border-radius: 999px; transform: none; flex-direction: row; gap: 8px; padding: 10px 20px;
+               background: var(--berry); box-shadow: none; }
+.mag-sticker b, .mag-sticker span { color: var(--sidebar); font-size: 20px; }
+
+/* Let the cork board grow to fill the rest of the window, so there's no empty space under it */
+#corkboard { height: max(560px, calc(100vh - 230px)); }

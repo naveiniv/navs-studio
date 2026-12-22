@@ -354,3 +354,5 @@ body.legal { display: block; }
 .substack-form input { flex: 1; min-width: 0; border: 1px solid var(--fog); border-radius: 999px; padding: 7px 12px; background: #fff; font-size: 13px; }
 .idea-source { display: block; font-family: "DM Sans", sans-serif; font-size: 12px; color: var(--meadow); text-decoration: none; }
 .idea-source:hover { text-decoration: underline; }
+.article-form { display: flex; gap: 8px; margin-top: 12px; max-width: 520px; }
+.article-form input { flex: 1; min-width: 0; border: 1px solid var(--fog); border-radius: 999px; padding: 8px 14px; background: #fff; font-size: 13px; }

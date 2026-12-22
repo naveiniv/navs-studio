@@ -909,6 +909,29 @@ function makeIdeaCard(idea) {
   return card;
 }
 
+// Paste one article's link: 3 ideas from just that post
+document.getElementById("article-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("article-input");
+  const button = event.target.querySelector("button");
+  button.disabled = true;
+  substackStatus.textContent = "Reading the article...";
+  substackIdeas.innerHTML = "";
+  let answer;
+  try {
+    answer = await askServer("/article", { link: input.value.trim() });
+  } catch (error) {
+    answer = { error: "Couldn't reach your Cloudflare server. Check your internet and try again." };
+  }
+  button.disabled = false;
+  if (answer.error === "no-ai") return (substackStatus.textContent = "The AI isn't turned on in Cloudflare yet. Add the Workers AI binding named AI.");
+  if (answer.error === "Not found") return (substackStatus.textContent = "Your Cloudflare server has the old code. Paste the new worker code in and click Deploy.");
+  if (answer.error) return (substackStatus.textContent = answer.error);
+  substackStatus.textContent = "Tap an idea to pin it to your cork board.";
+  input.value = "";
+  answer.ideas.forEach((idea) => substackIdeas.appendChild(makeIdeaCard(idea)));
+});
+
 // Ask the server's AI to read each new cover. Each video is read only once.
 async function readNewCovers() {
   // readVersion 2: covers read before a bug fix get one more try

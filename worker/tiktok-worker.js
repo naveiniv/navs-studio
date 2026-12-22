@@ -248,6 +248,85 @@ async function substackIdeas(env, feeds) {
   return { ideas, errors };
 }
 
+// ---------------------------------------------------------------------
+// Ideas from ONE Substack article you paste in
+// ---------------------------------------------------------------------
+// We only accept Substack article links (they look like https://name.substack.com/p/some-title,
+// or a share link like https://open.substack.com/pub/name/p/some-title), and we only ever
+// open two addresses on that site: its post data (/api/v1/posts/...) and its feed (/feed).
+function articleAddress(link) {
+  let url;
+  try {
+    url = new URL(link);
+  } catch (error) {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  let host = url.hostname;
+  let path = url.pathname;
+  const share = path.match(/^\/pub\/([\w-]+)(\/p\/[\w-]+)\/?$/);    // open.substack.com/pub/name/p/title
+  if (host === "open.substack.com" && share) {
+    host = share[1] + ".substack.com";
+    path = share[2];
+  }
+  const slug = (path.match(/^\/p\/([\w-]+)\/?$/) || [])[1];
+  if (!slug) return null;
+  return { host, slug, link: "https://" + host + "/p/" + slug };
+}
+
+async function readArticle(article) {
+  // First try Substack's post data (works for older posts too)
+  const response = await fetch("https://" + article.host + "/api/v1/posts/" + article.slug, {
+    headers: { "User-Agent": "NavsStudio/1.0 (personal reader)", Accept: "application/json" },
+  });
+  if (response.ok) {
+    const post = await response.json().catch(() => null);
+    if (post && post.title) {
+      const body = tagText("<b>" + (post.body_html || post.truncated_body_text || "") + "</b>", "b");
+      return {
+        title: post.title,
+        summary: [post.subtitle || post.description || "", body].join(" ").slice(0, 1500),
+        picture: String(post.cover_image || "").startsWith("https://") ? post.cover_image : "",
+        source: (post.publishedBylines && post.publishedBylines[0] && post.publishedBylines[0].name) || article.host.split(".")[0],
+      };
+    }
+  }
+  // Otherwise look for it in the feed (only has the newest posts)
+  const posts = await readFeed("https://" + article.host + "/feed");
+  const found = posts.find((p) => p.link.includes("/p/" + article.slug));
+  if (!found) throw new Error("Substack answered " + response.status + " and the post isn't in the feed");
+  return found;
+}
+
+async function articleIdeas(env, link) {
+  const article = articleAddress(link);
+  if (!article) return { error: "That isn't a Substack article link. It should look like https://name.substack.com/p/title" };
+  let post;
+  try {
+    post = await readArticle(article);
+  } catch (error) {
+    return { error: "Couldn't read the article: " + String(error.message || error) };
+  }
+  const messages = [
+    { role: "system", content:
+        "You turn newsletter posts into TikTok hooks for a university student creator in Ontario. Their style: one punchy " +
+        "sentence of on-screen text, a perspective-based hot take, said to camera. Each hook is the CREATOR'S OWN opinion " +
+        "inspired by the post's topic. Never copy the writer's sentences. Each hook under 15 words. Answer with JSON only." },
+    { role: "user", content:
+        "Write 3 different hooks (3 different angles) inspired by this post: " + JSON.stringify(post.title + ": " + post.summary) + ". " +
+        'Answer only like this: ["hook 1", "hook 2", "hook 3"]' },
+  ];
+  const result = await env.AI.run(IDEA_MODEL, { messages, max_tokens: 300 });
+  let hooks = readAnswer(result.response, "[", "]");
+  if (hooks && !Array.isArray(hooks)) hooks = hooks.hooks || hooks.ideas || Object.values(hooks)[0];
+  if (!Array.isArray(hooks) || hooks.length === 0) return { error: "The AI's answer wasn't readable" };
+  return {
+    ideas: hooks.slice(0, 3).map((hook) => ({
+      idea: String(hook), title: post.title, link: article.link, source: post.source, picture: post.picture, logo: post.logo || "",
+    })),
+  };
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -299,6 +378,16 @@ export default {
 
     // Write 5 new hook ideas for your best theme
     // Turn the newest posts from your Substacks into hook ideas
+    // Ideas from one article link
+    if (path === "/article") {
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      try {
+        return reply(await articleIdeas(env, String(body.link || "")));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
+    }
+
     if (path === "/substack") {
       if (!env.AI) return reply({ error: "no-ai" }, 500);
       try {

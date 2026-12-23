@@ -354,6 +354,50 @@ async function coachAnswer(env, question, facts, history) {
   return { answer: answer.trim() };
 }
 
+// ---------------------------------------------------------------------
+// Video editor: write down what you say, then pick the best order
+// ---------------------------------------------------------------------
+// "Whisper" is an AI model that turns speech into words, with the time of each word.
+const LISTEN_MODEL = "@cf/openai/whisper-large-v3-turbo";
+
+// "audio" is a short piece of sound (under 30 seconds) written as base64 text.
+// vad_filter skips the parts without a voice, so the AI doesn't make up words for silence.
+async function writeDown(env, audio) {
+  const result = await env.AI.run(LISTEN_MODEL, { audio, language: "en", vad_filter: true });
+  const words = (result.segments || []).flatMap((segment) => segment.words || []);
+  return { words: words.map((w) => ({ word: String(w.word).trim(), start: Number(w.start), end: Number(w.end) })) };
+}
+
+// "lines" is a list like [{ line: 1, seconds: 2.4, text: "Okay so hear me out." }, ...]
+// The AI only answers with line NUMBERS. It can move or drop your sentences, but never change your words.
+async function arrangeLines(env, lines) {
+  const messages = [
+    { role: "system", content:
+        "You are a video editor for a TikTok creator who makes short, perspective-based hot takes said to camera. " +
+        "You get the numbered lines they said, in the order they filmed them. Put them in the order that makes the best video. Rules: " +
+        "1) Open with the strongest hook: the line that would make a stranger stop scrolling. " +
+        "2) After that, the lines must make sense one after another when heard out loud. Keep a line that depends on the one before it " +
+        "(starting with things like \"and\", \"because\", \"that's why\") right after the line it belongs to. " +
+        "3) If they said the same thing more than once, keep only the clearest, most complete take and drop the others. " +
+        "4) Drop false starts and notes to self, like \"wait, let me start again\". Never drop anything else. " +
+        "5) If the original order is already the best, keep it. " +
+        "6) Every line number must appear exactly once, either in order or in dropped. Answer with JSON only." },
+    { role: "user", content:
+        "The lines: " + JSON.stringify(lines) + ". Answer only like this: " +
+        '{"order": [3, 1, 2], "dropped": [{"line": 4, "reason": "same as line 2"}], "why": "one short sentence, talking to the creator as you"}' },
+  ];
+  const result = await env.AI.run(IDEA_MODEL, { messages, max_tokens: 1200 });
+  const found = readAnswer(result.response, "{", "}");
+  if (!found || !Array.isArray(found.order) || !found.order.length) {
+    return { error: "The AI's answer wasn't readable: " + JSON.stringify(result.response).slice(0, 120) };
+  }
+  return {
+    order: found.order.map(Number),
+    dropped: (Array.isArray(found.dropped) ? found.dropped : []).map((d) => ({ line: Number(d?.line ?? d), reason: String(d?.reason || "") })),
+    why: String(found.why || ""),
+  };
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -398,6 +442,29 @@ export default {
       if (!env.AI) return reply({ error: "no-ai" }, 500);
       try {
         return reply(await readCover(env, body.image_url, body.caption));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
+    }
+
+    // Video editor: turn a short piece of sound into words
+    if (path === "/transcribe") {
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      if (typeof body.audio !== "string" || !body.audio || body.audio.length > 2000000) return reply({ error: "Send up to 30 seconds of sound" }, 400);
+      try {
+        return reply(await writeDown(env, body.audio));
+      } catch (error) {
+        return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
+      }
+    }
+
+    // Video editor: pick the best order for the lines you said
+    if (path === "/arrange") {
+      if (!env.AI) return reply({ error: "no-ai" }, 500);
+      if (!Array.isArray(body.lines) || body.lines.length < 2 || body.lines.length > 80) return reply({ error: "Send between 2 and 80 lines" }, 400);
+      try {
+        const lines = body.lines.map((l) => ({ line: Number(l.line), seconds: Number(l.seconds), text: String(l.text).slice(0, 400) }));
+        return reply(await arrangeLines(env, lines));
       } catch (error) {
         return reply({ error: "AI error: " + String(error).slice(0, 200) }, 500);
       }

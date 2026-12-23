@@ -57,6 +57,18 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-main-btn:disabled, .ed-soft-btn:disabled { opacity: 0.45; cursor: default; filter: none; }
 .ed-soft-btn { width: 100%; margin-top: 10px; border: none; border-radius: 999px; padding: 11px; background: rgba(255, 253, 249, 0.9); color: var(--sidebar); font-weight: 500; }
 .ed-info { margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
+.ed-label { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.ed-choices { display: flex; gap: 6px; }
+.ed-choices button { flex: 1; border: none; border-radius: 999px; padding: 9px 4px; font-size: 14px; background: rgba(255, 253, 249, 0.9); color: var(--sidebar); }
+.ed-choices button.active { background: var(--berry); box-shadow: 0 0 0 2px var(--blossom); font-weight: 500; }
+.ed-check { display: flex; align-items: center; gap: 8px; margin: 16px 0; font-size: 14px; cursor: pointer; }
+.ed-check input { accent-color: var(--sidebar); width: 16px; height: 16px; margin: 0; }
+.ed-step { margin-top: 22px; }
+#ed-order ol { margin: 12px 0 0; padding: 0 0 0 26px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 18px; font-weight: 600; line-height: 1.25; }
+#ed-order li { margin-bottom: 7px; }
+#ed-order p { margin: 14px 0 6px; font-size: 14px; font-weight: 500; }
+#ed-order ul { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.4; }
+#ed-order small { display: block; font-size: 13px; color: #6F5D64; }
 .ed-message { margin: 10px 4px 0; font-size: 14px; line-height: 1.4; }
 .ed-message:empty { display: none; }
 #ed-list { list-style: none; margin: 14px 0 0; padding: 0; }
@@ -85,6 +97,13 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-handle::after { content: ""; position: absolute; top: 34%; bottom: 34%; left: 7px; width: 2px; border-radius: 2px; background: #fff; }
 .ed-handle.left { left: -4px; border-radius: 14px 0 0 14px; }
 .ed-handle.right { right: -4px; border-radius: 0 14px 14px 0; }
+/* On a very short clip the handles sit outside it, so they don't cover it up */
+.ed-clip.tiny .left { left: -14px; }
+.ed-clip.tiny .right { right: -14px; }
+.ed-clip.selected { z-index: 1; }
+/* Lots of little clips? Squeeze the gaps so they still fit */
+#ed-strip.crowded { gap: 2px; }
+#ed-strip.crowded .ed-clip { border-radius: 5px; }
 .ed-clip.trimming { z-index: 2; }
 .ed-playhead { z-index: 3; position: absolute; top: -8px; bottom: -8px; left: 0; width: 4px; margin-left: -2px; border-radius: 3px; background: #fff;
                box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); pointer-events: none; }

@@ -235,7 +235,7 @@
             <button class="ed-tool" type="button" disabled><img src="assets/stickers/cute-pen.png" alt="">Titles</button>
             <button class="ed-tool" type="button" disabled><img src="assets/stickers/bunny-matcha.png" alt="">Captions</button>
             <button class="ed-tool" type="button" disabled><img src="assets/stickers/flowers.png" alt="">Pictures</button>
-            <button class="ed-tool" type="button" disabled><img src="assets/stickers/cute-letters.png" alt="">My ideas</button>
+            <button class="ed-tool" type="button" data-panel="auto"><img src="assets/stickers/pile-fairy.png" alt="">Auto edit</button>
             <button class="ed-tool" type="button" data-panel="cut"><img src="assets/stickers/cute-keys.png" alt="">Cut</button>
           </div>
         </div>
@@ -269,6 +269,26 @@
           <button id="ed-whole" class="ed-soft-btn" type="button">Bring back the whole clip</button>
           <button id="ed-undo" class="ed-soft-btn" type="button">Undo</button>
           <p id="ed-cut-message" class="ed-message" role="status"></p>
+        </div>
+
+        <!-- Auto edit: the app does the boring cutting for you -->
+        <div class="ed-glass ed-panel" id="ed-panel-auto" hidden>
+          <h3>Auto edit</h3>
+          <p class="ed-label">1. Cut out the quiet gaps</p>
+          <!-- data-gap: a pause longer than this many seconds gets cut -->
+          <div id="ed-pace" class="ed-choices">
+            <button type="button" data-gap="0.8">Relaxed</button>
+            <button type="button" data-gap="0.45" class="active">Normal</button>
+            <button type="button" data-gap="0.25">Fast</button>
+          </div>
+          <label class="ed-check"><input id="ed-only-this" type="checkbox"> Only the clip I picked</label>
+          <button id="ed-silence" class="ed-main-btn" type="button">Cut out silence</button>
+          <p class="ed-label ed-step">2. Let AI rearrange what you said</p>
+          <button id="ed-arrange" class="ed-main-btn" type="button">Find the best order</button>
+          <button id="ed-auto-undo" class="ed-soft-btn" type="button">Undo</button>
+          <p id="ed-auto-message" class="ed-message" role="status"></p>
+          <!-- The new order, line by line, and anything the AI left out -->
+          <div id="ed-order"></div>
         </div>
       </div>
 

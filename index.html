@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
   <link rel="stylesheet" href="style.css">
+  <!-- The video editor has its own look file, so style.css doesn't get even longer -->
+  <link rel="stylesheet" href="editor.css">
 </head>
 <body>
   <!-- SIDEBAR: the green menu on the left -->
@@ -17,9 +19,9 @@
     <p class="brand-sub">your creator space</p>
     <!-- One button per tab. data-tab says which section it opens. -->
     <nav>
-      <button class="tab active" data-tab="ideas"><img class="icon" src="assets/stickers/cute-letters.png" alt="">Ideas</button>
-      <button class="tab" data-tab="growth"><img class="icon" src="assets/stickers/cute-strawberries.png" alt="">Growth</button>
-      <button class="tab" data-tab="editor"><img class="icon" src="assets/stickers/cute-camera.png" alt="">Video editor</button>
+      <button class="tab active" data-tab="ideas" title="Ideas"><img class="icon" src="assets/stickers/cute-letters.png" alt="">Ideas</button>
+      <button class="tab" data-tab="growth" title="Growth"><img class="icon" src="assets/stickers/cute-strawberries.png" alt="">Growth</button>
+      <button class="tab" data-tab="editor" title="Video editor"><img class="icon" src="assets/stickers/cute-camera.png" alt="">Video editor</button>
     </nav>
     <!-- Growth coach: opens a chat that answers from your real numbers -->
     <button id="coach-open" class="ai-box" type="button">
@@ -224,9 +226,78 @@
 
     <!-- ================= EDITOR TAB ================= -->
     <section id="editor" class="panel">
-      <p class="eyebrow">Coming soon</p>
-      <h2 class="page-title">Video editor</h2>
-      <p>Trim and caption clips.</p>
+      <div class="ed-top">
+        <!-- LEFT: the title and the picture buttons. The disabled ones get built next. -->
+        <div class="ed-left">
+          <h2 class="page-title">Video editor</h2>
+          <div class="ed-glass ed-tools">
+            <button class="ed-tool active" type="button" data-panel="clips"><img src="assets/stickers/cute-film.png" alt="">Clips</button>
+            <button class="ed-tool" type="button" disabled><img src="assets/stickers/cute-pen.png" alt="">Titles</button>
+            <button class="ed-tool" type="button" disabled><img src="assets/stickers/bunny-matcha.png" alt="">Captions</button>
+            <button class="ed-tool" type="button" disabled><img src="assets/stickers/flowers.png" alt="">Pictures</button>
+            <button class="ed-tool" type="button" data-panel="auto"><img src="assets/stickers/pile-fairy.png" alt="">Auto edit</button>
+            <button class="ed-tool" type="button" data-panel="cut"><img src="assets/stickers/cute-keys.png" alt="">Cut</button>
+          </div>
+        </div>
+
+        <!-- MIDDLE: your video. A canvas is a blank picture that JavaScript draws on.
+             1080 x 1920 is TikTok's size. -->
+        <div class="ed-phone">
+          <canvas id="ed-canvas" width="1080" height="1920"></canvas>
+          <button id="ed-empty" type="button">Add your clips to start</button>
+          <img class="ed-vine ed-vine-top" src="assets/stickers/vine-corner-top.png" alt="">
+          <img class="ed-vine ed-vine-bottom" src="assets/stickers/vine-corner-bottom.png" alt="">
+        </div>
+
+        <!-- RIGHT: one panel per picture button. Only the one you picked is showing. -->
+        <!-- Clips: the list, in the order they play -->
+        <div class="ed-glass ed-panel" id="ed-panel-clips">
+          <h3>Clips</h3>
+          <button id="ed-add" class="ed-main-btn" type="button">+ Add clips</button>
+          <!-- The real file picker is hidden; the button above opens it -->
+          <input id="ed-files" type="file" accept="video/*" multiple hidden>
+          <p id="ed-message" class="ed-message" role="status"></p>
+          <ol id="ed-list"></ol>
+        </div>
+
+        <!-- Cut: split a clip in two, delete a piece, or undo -->
+        <div class="ed-glass ed-panel" id="ed-panel-cut" hidden>
+          <h3>Cut</h3>
+          <p id="ed-cut-info" class="ed-info"></p>
+          <button id="ed-split" class="ed-main-btn" type="button">Cut at the white line</button>
+          <button id="ed-delete" class="ed-soft-btn" type="button">Delete this clip</button>
+          <button id="ed-whole" class="ed-soft-btn" type="button">Bring back the whole clip</button>
+          <button id="ed-undo" class="ed-soft-btn" type="button">Undo</button>
+          <p id="ed-cut-message" class="ed-message" role="status"></p>
+        </div>
+
+        <!-- Auto edit: the app does the boring cutting for you -->
+        <div class="ed-glass ed-panel" id="ed-panel-auto" hidden>
+          <h3>Auto edit</h3>
+          <p class="ed-label">1. Cut out the quiet gaps</p>
+          <!-- data-gap: a pause longer than this many seconds gets cut -->
+          <div id="ed-pace" class="ed-choices">
+            <button type="button" data-gap="0.8">Relaxed</button>
+            <button type="button" data-gap="0.45" class="active">Normal</button>
+            <button type="button" data-gap="0.25">Fast</button>
+          </div>
+          <label class="ed-check"><input id="ed-only-this" type="checkbox"> Only the clip I picked</label>
+          <button id="ed-silence" class="ed-main-btn" type="button">Cut out silence</button>
+          <p class="ed-label ed-step">2. Let AI rearrange what you said</p>
+          <button id="ed-arrange" class="ed-main-btn" type="button">Find the best order</button>
+          <button id="ed-auto-undo" class="ed-soft-btn" type="button">Undo</button>
+          <p id="ed-auto-message" class="ed-message" role="status"></p>
+          <!-- The new order, line by line, and anything the AI left out -->
+          <div id="ed-order"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM: play button and the strip of clips. Click the strip to jump to that moment. -->
+      <div class="ed-glass ed-bar">
+        <button id="ed-play" type="button" aria-label="Play" disabled></button>
+        <div id="ed-strip"></div>
+        <span id="ed-time">0:00 / 0:00</span>
+      </div>
     </section>
   </main>
 
@@ -296,5 +367,6 @@
 
   <!-- Load the behavior (JavaScript) last, after the page exists -->
   <script src="app.js"></script>
+  <script src="editor.js"></script>
 </body>
 </html>

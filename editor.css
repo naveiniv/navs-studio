@@ -1,0 +1,91 @@
+/* ---------- Video editor: the "garden" look ----------
+   body:has(#editor.active) means "the page, but only while the Video editor tab is open".
+   So these rules can't change Ideas or Growth. */
+
+/* Let the flower painting show through more, and hide the two corner stickers */
+body:has(#editor.active) {
+  grid-template-columns: 92px 1fr;
+  background: linear-gradient(rgba(244, 238, 230, 0.15), rgba(244, 238, 230, 0.15)),
+              url("assets/photos/growth-bg.jpg") center / cover fixed;
+}
+body:has(#editor.active)::before, body:has(#editor.active)::after { display: none; }
+body:has(#editor.active) main { padding: 22px 32px 22px 16px; }
+
+/* Shrink the menu down to just its pictures, to make room for your video */
+body:has(#editor.active) #sidebar { padding: 150px 14px 0; border: none; }
+body:has(#editor.active) :is(.brand, .brand-sub, .ai-box, .side-flowers) { display: none; }
+body:has(#editor.active) nav { gap: 14px; }
+body:has(#editor.active) .tab { font-size: 0; padding: 9px; border-radius: 20px; justify-content: center; }
+body:has(#editor.active) .tab.active { background: rgba(255, 250, 245, 0.8); }
+body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
+
+/* The whole editor fits in the window: the top part stretches, the strip stays at the bottom */
+#editor.active { display: flex; flex-direction: column; gap: 20px; height: calc(100vh - 44px); min-height: 640px; }
+.ed-top { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 270px 1fr 330px; gap: 24px; }
+
+/* Frosted glass: a see-through colour, plus a blur of whatever is behind it */
+.ed-glass { background: rgba(255, 250, 245, 0.68); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 30px; box-shadow: 0 14px 40px rgba(110, 69, 85, 0.15); }
+
+/* Left: picture buttons */
+.ed-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.ed-left .page-title { font-size: 54px; white-space: nowrap; }
+.ed-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 20px; }
+.ed-tool { border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+           font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; font-weight: 600; color: var(--sidebar); }
+.ed-tool img { width: 92px; height: 92px; padding: 18px; object-fit: contain; border-radius: 50%; background: rgba(255, 253, 249, 0.85); }
+.ed-tool.active img { background: var(--berry); box-shadow: 0 0 0 3px #fff; }
+.ed-tool:disabled { cursor: default; }
+.ed-tool:disabled img { opacity: 0.45; }
+
+/* Middle: your video, always 9 wide by 16 tall like a phone */
+.ed-phone { position: relative; height: 100%; aspect-ratio: 9 / 16; justify-self: center; border: 6px solid var(--cream); border-radius: 28px;
+            background: #2B1A22; box-shadow: 0 22px 54px rgba(74, 58, 64, 0.35); }
+#ed-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 22px; }
+#ed-empty { position: absolute; inset: 0; border: none; background: none; color: #F6E4E0; padding: 0 40px;
+            font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 28px; }
+.ed-vine { position: absolute; width: 46%; pointer-events: none; }
+.ed-vine-top { top: -34px; left: -42px; }
+.ed-vine-bottom { bottom: -34px; right: -42px; }
+
+/* Right: the clips panel */
+/* All the panels share the same spot in the grid (row 1, column 3) */
+.ed-panel { grid-area: 1 / 3; align-self: start; max-height: 100%; overflow-y: auto; padding: 24px; }
+.ed-panel h3 { font-size: 32px; line-height: 1; color: var(--sidebar); margin-bottom: 14px; }
+.ed-main-btn { width: 100%; border: none; border-radius: 999px; padding: 12px; background: var(--sidebar); color: #fff; font-weight: 500; }
+.ed-main-btn:hover { filter: brightness(1.12); }
+.ed-main-btn:disabled, .ed-soft-btn:disabled { opacity: 0.45; cursor: default; filter: none; }
+.ed-soft-btn { width: 100%; margin-top: 10px; border: none; border-radius: 999px; padding: 11px; background: rgba(255, 253, 249, 0.9); color: var(--sidebar); font-weight: 500; }
+.ed-info { margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
+.ed-message { margin: 10px 4px 0; font-size: 14px; line-height: 1.4; }
+.ed-message:empty { display: none; }
+#ed-list { list-style: none; margin: 14px 0 0; padding: 0; }
+#ed-list:empty { display: none; }
+#ed-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 16px; cursor: pointer; }
+#ed-list li.selected { background: var(--berry); }
+.ed-thumb { width: 40px; height: 54px; border-radius: 9px; background: #2B1A22 center / cover; flex: none; }
+.ed-clip-info { flex: 1; min-width: 0; font-size: 14px; }
+.ed-clip-info b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-small-btn { width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; background: rgba(255, 253, 249, 0.9); color: var(--sidebar); line-height: 1; }
+.ed-small-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* Bottom: play button + strip */
+.ed-bar { flex: none; display: flex; align-items: center; gap: 18px; padding: 16px 24px; }
+#ed-play { width: 60px; height: 60px; flex: none; border: none; border-radius: 50%; background: var(--sidebar); display: grid; place-items: center; }
+#ed-play:disabled { opacity: 0.45; cursor: default; }
+/* The play triangle and the pause bars are drawn with CSS, so there's no emoji */
+#ed-play::before { content: ""; width: 18px; height: 20px; margin-left: 4px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+#ed-play.playing::before { margin-left: 0; clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 33% 100%, 0 100%); }
+#ed-strip { position: relative; flex: 1; min-width: 0; height: 76px; display: flex; gap: 6px; border-radius: 16px; background: rgba(255, 253, 249, 0.6); }
+.ed-clip { position: relative; min-width: 0; cursor: pointer; border-radius: 14px; background: #2B1A22 left center / auto 100% repeat-x; }
+.ed-clip.selected { box-shadow: 0 0 0 4px var(--blossom); }
+/* The handles on each end of the picked clip. Drag them to trim.
+   touch-action: none stops the page from scrolling while you drag. */
+.ed-handle { position: absolute; z-index: 1; top: -4px; bottom: -4px; width: 16px; background: var(--blossom); cursor: ew-resize; touch-action: none; }
+.ed-handle::after { content: ""; position: absolute; top: 34%; bottom: 34%; left: 7px; width: 2px; border-radius: 2px; background: #fff; }
+.ed-handle.left { left: -4px; border-radius: 14px 0 0 14px; }
+.ed-handle.right { right: -4px; border-radius: 0 14px 14px 0; }
+.ed-clip.trimming { z-index: 2; }
+.ed-playhead { z-index: 3; position: absolute; top: -8px; bottom: -8px; left: 0; width: 4px; margin-left: -2px; border-radius: 3px; background: #fff;
+               box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); pointer-events: none; }
+#ed-time { flex: none; width: 92px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }

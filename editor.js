@@ -287,7 +287,7 @@ const edHistory = []; // a pile of "how it looked before", newest on top
 function edRemember() {
   edHistory.push({
     clips: edClips.map((clip) => ({ clip, start: clip.start, end: clip.end, words: clip.source.words })),
-    titles: edTitles.map((title) => ({ ...title })),
+    extras: edExtras.map((extra) => ({ ...extra })),
   });
   edShowCutInfo(); // wakes up the Undo buttons
 }
@@ -301,9 +301,9 @@ function edUndo() {
     if (words) clip.source.words = words; // undo caption fixes, but never forget what the AI heard
     return Object.assign(clip, { start, end });
   });
-  edTitles = before.titles;
-  edPickedTitle = null;
-  edShowTitleForm();
+  edExtras = before.extras;
+  edPicked = null;
+  edShowForms();
   // Keep watching the same clip if it's still there
   edCurrent = Math.max(0, edClips.indexOf(watching));
   if (edClips.length) edGoTo(edCurrent, 0);
@@ -725,7 +725,7 @@ function edShowPanel(name) {
 }
 edTools.forEach((tool) => tool.addEventListener("click", () => {
   edShowPanel(tool.dataset.panel);
-  if (edPickedTitle && tool.dataset.panel !== "titles") edPickTitle(null);
+  if (edPicked && tool.dataset.panel !== (edPicked.picture ? "pictures" : "titles")) edPick(null);
 }));
 
 // ---------- Showing the strip and the list ----------

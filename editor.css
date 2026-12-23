@@ -88,7 +88,8 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 /* The play triangle and the pause bars are drawn with CSS, so there's no emoji */
 #ed-play::before { content: ""; width: 18px; height: 20px; margin-left: 4px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 #ed-play.playing::before { margin-left: 0; clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 33% 100%, 0 100%); }
-#ed-strip { position: relative; flex: 1; min-width: 0; height: 76px; display: flex; gap: 6px; border-radius: 16px; background: rgba(255, 253, 249, 0.6); }
+.ed-tracks { flex: 1; min-width: 0; }
+#ed-strip { position: relative; height: 76px; display: flex; gap: 6px; border-radius: 16px; background: rgba(255, 253, 249, 0.6); }
 .ed-clip { position: relative; min-width: 0; cursor: pointer; border-radius: 14px; background: #2B1A22 left center / auto 100% repeat-x; }
 .ed-clip.selected { box-shadow: 0 0 0 4px var(--blossom); }
 /* The handles on each end of the picked clip. Drag them to trim.
@@ -108,3 +109,35 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-playhead { z-index: 3; position: absolute; top: -8px; bottom: -8px; left: 0; width: 4px; margin-left: -2px; border-radius: 3px; background: #fff;
                box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); pointer-events: none; }
 #ed-time { flex: none; width: 92px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Titles ---------- */
+#ed-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.ed-message + #ed-styles { margin-top: 12px; }
+.ed-style { border: none; background: none; padding: 0; font-size: 13px; color: var(--sidebar); }
+.ed-style canvas { display: block; width: 100%; border-radius: 12px; margin-bottom: 4px; background: linear-gradient(150deg, #6E4555, #3A2430); }
+.ed-style:hover canvas { box-shadow: 0 0 0 3px var(--blossom); }
+.ed-field { display: block; margin-bottom: 12px; font-size: 13px; color: #6F5D64; }
+.ed-field input, .ed-field select { display: block; width: 100%; margin-top: 4px; }
+.ed-field input:not([type="range"]), .ed-field select { border: 1px solid var(--fog); border-radius: 12px; padding: 10px 12px; background: #fff; font-size: 15px; color: var(--ink); }
+.ed-field input[type="range"] { accent-color: var(--sidebar); }
+.ed-tip { margin: 14px 0; }
+
+/* The title bars under the strip */
+#ed-lane { position: relative; height: 26px; margin-top: 8px; }
+.ed-title-bar { position: absolute; top: 0; bottom: 0; min-width: 26px; padding: 0 14px; border-radius: 8px; background: var(--sidebar); color: #fff;
+                font-size: 12px; line-height: 26px; cursor: grab; touch-action: none; user-select: none; opacity: 0.75; }
+.ed-title-bar.selected { opacity: 1; z-index: 1; box-shadow: 0 0 0 2px #fff; }
+.ed-title-bar span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ed-title-bar i { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; }
+.ed-title-bar i::after { content: ""; position: absolute; top: 7px; bottom: 7px; left: 4px; width: 2px; background: rgba(255, 255, 255, 0.75); }
+.ed-title-bar .left { left: 0; }
+.ed-title-bar .right { right: 0; }
+
+/* ---------- Captions ---------- */
+.ed-fonts { flex-wrap: wrap; }
+.ed-fonts button { flex: 1 1 45%; }
+.ed-cap-line { display: flex; align-items: center; gap: 8px; padding: 2px 8px; border-radius: 12px; font-size: 13px; color: #6F5D64; }
+.ed-cap-line.now { background: var(--berry); }
+.ed-cap-line input { flex: 1; min-width: 0; border: none; background: none; padding: 8px 4px; font-size: 15px; color: var(--ink); }
+.ed-cap-line input:focus { outline: none; box-shadow: inset 0 -2px 0 var(--blossom); }
+#ed-canvas { touch-action: none; }

@@ -151,20 +151,26 @@ function edDraw() {
     const width = videoWidth * scale;
     const height = videoHeight * scale;
     edPen.drawImage(clip.video, (edCanvas.width - width) / 2, (edCanvas.height - height) / 2, width, height);
+    edDrawText(edNow(), clip); // titles and captions go on top (see editor-text.js)
   }
   edMovePlayhead();
 }
 
+// How many seconds into the clip we are
+function edInside(clip) {
+  return clip ? Math.min(Math.max(clip.video.currentTime - clip.start, 0), edLength(clip)) : 0;
+}
+
+// How many seconds into the whole video we are: every clip before this one, plus this one so far
+function edNow() {
+  const before = edClips.slice(0, edCurrent).reduce((sum, clip) => sum + edLength(clip), 0);
+  return before + edInside(edClips[edCurrent]);
+}
+
 function edMovePlayhead() {
-  let before = 0; // seconds in all the clips before this one
-  let total = 0;
-  edClips.forEach((clip, i) => {
-    if (i < edCurrent) before += edLength(clip);
-    total += edLength(clip);
-  });
   const clip = edClips[edCurrent];
-  const inside = clip ? Math.min(Math.max(clip.video.currentTime - clip.start, 0), edLength(clip)) : 0;
-  edTime.textContent = edFormat(before + inside) + " / " + edFormat(total);
+  const inside = edInside(clip);
+  edTime.textContent = edFormat(edNow()) + " / " + edFormat(edTotal());
 
   edPlayhead.hidden = !clip;
   const box = edStrip.children[edCurrent];
@@ -274,7 +280,11 @@ const edHistory = []; // a pile of "how it looked before", newest on top
 
 // Call this just BEFORE changing anything
 function edRemember() {
-  edHistory.push(edClips.map((clip) => ({ clip, start: clip.start, end: clip.end })));
+  edHistory.push({
+    clips: edClips.map((clip) => ({ clip, start: clip.start, end: clip.end, words: clip.source.words })),
+    titles: edTitles.map((title) => ({ ...title })),
+  });
+  edShowCutInfo(); // wakes up the Undo buttons
 }
 
 function edUndo() {
@@ -282,7 +292,13 @@ function edUndo() {
   if (!before) return;
   edPause();
   const watching = edClips[edCurrent];
-  edClips = before.map(({ clip, start, end }) => Object.assign(clip, { start, end }));
+  edClips = before.clips.map(({ clip, start, end, words }) => {
+    if (words) clip.source.words = words; // undo caption fixes, but never forget what the AI heard
+    return Object.assign(clip, { start, end });
+  });
+  edTitles = before.titles;
+  edPickedTitle = null;
+  edShowTitleForm();
   // Keep watching the same clip if it's still there
   edCurrent = Math.max(0, edClips.indexOf(watching));
   if (edClips.length) edGoTo(edCurrent, 0);
@@ -403,6 +419,7 @@ function edShowCutInfo() {
   document.getElementById("ed-auto-undo").disabled = edHistory.length === 0;
   document.getElementById("ed-silence").disabled = !clip || edListening;
   document.getElementById("ed-arrange").disabled = !clip || edListening;
+  document.getElementById("ed-cap-write").disabled = !clip || edListening;
 }
 
 // ---------- Auto edit: cutting out silence ----------
@@ -694,11 +711,15 @@ document.getElementById("ed-arrange").addEventListener("click", edArrange);
 // ---------- The picture buttons: show one panel at a time ----------
 
 const edTools = document.querySelectorAll(".ed-tool[data-panel]");
-edTools.forEach((tool) => tool.addEventListener("click", () => {
-  edTools.forEach((other) => {
-    other.classList.toggle("active", other === tool);
-    document.getElementById("ed-panel-" + other.dataset.panel).hidden = other !== tool;
+function edShowPanel(name) {
+  edTools.forEach((tool) => {
+    tool.classList.toggle("active", tool.dataset.panel === name);
+    document.getElementById("ed-panel-" + tool.dataset.panel).hidden = tool.dataset.panel !== name;
   });
+}
+edTools.forEach((tool) => tool.addEventListener("click", () => {
+  edShowPanel(tool.dataset.panel);
+  if (edPickedTitle && tool.dataset.panel !== "titles") edPickTitle(null);
 }));
 
 // ---------- Showing the strip and the list ----------
@@ -745,11 +766,14 @@ function edRender() {
   const pickedBox = edStrip.querySelector(".selected");
   if (pickedBox) pickedBox.classList.toggle("tiny", pickedBox.offsetWidth < 56);
 
+  edBuildCaptions();
+  edRenderLane();
+
   edEmpty.hidden = edClips.length > 0;
   edShowPlayButton();
   edShowCutInfo();
   edMovePlayhead();
 }
 
-window.addEventListener("resize", edMovePlayhead);
+window.addEventListener("resize", () => { edMovePlayhead(); edRenderLane(); });
 edRender();

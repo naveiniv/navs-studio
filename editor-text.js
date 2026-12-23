@@ -79,8 +79,10 @@ const ED_CAPTION_FONTS = {
   instrument: { name: "Instrument", font: '400 {} "Instrument Serif"', size: 112, tilt: 0, outline: false },
 };
 
-let edTitles = [];        // the titles on this video
-let edPickedTitle = null; // the one you're editing
+let edExtras = [];   // the titles and pictures on this video (a picture has a "picture", a title has "words")
+let edPicked = null; // the one you're editing
+// Pictures go underneath and titles on top, so your words never get covered
+const edInLayers = () => [...edExtras.filter((extra) => extra.picture), ...edExtras.filter((extra) => !extra.picture)];
 // Your caption look. It's remembered for your next video.
 let edCaptionLook = { font: "instrument", size: 1, y: 0.7, show: true, ...JSON.parse(localStorage.getItem("captionLook") || "{}") };
 
@@ -300,24 +302,27 @@ function edWordAt(caption, n) {
 // "time" is seconds into the whole video, "clip" is the clip playing now.
 function edDrawText(time, clip) {
   const total = edTotal();
-  for (const title of edTitles) {
-    const { start, end } = edTitleTimes(title, total);
+  for (const extra of edInLayers()) {
+    const { start, end } = edTimes(extra, total);
     const showing = time >= start && (time < end || end >= total);
-    // While you're editing a title, always show it so you can see what you're doing
-    const editing = title === edPickedTitle && !edPlaying;
+    // While you're editing something, always show it so you can see what you're doing
+    const editing = extra === edPicked && !edPlaying;
     if (!showing && !editing) continue;
     if (!showing) edPen.globalAlpha = 0.45;
-    edDrawTitle(edPen, title);
+    if (extra.picture) edDrawPicture(edPen, extra); // see editor-pictures.js
+    else edDrawTitle(edPen, extra);
     edPen.globalAlpha = 1;
     if (editing) {
-      const { width, height } = title.layout;
-      const w = width * title.size + 50;
-      const h = height * title.size + 50;
+      const { width, height } = extra.layout;
+      const w = width * extra.size + 50;
+      const h = height * extra.size + 50;
       edPen.save();
+      edPen.translate(extra.x * ED_WIDTH, extra.y * ED_HEIGHT);
+      edPen.rotate(((extra.tilt || 0) * Math.PI) / 180);
       edPen.strokeStyle = ED_PINK;
       edPen.lineWidth = 4;
       edPen.setLineDash([16, 12]);
-      edPen.strokeRect(title.x * ED_WIDTH - w / 2, title.y * ED_HEIGHT - h / 2, w, h);
+      edPen.strokeRect(-w / 2, -h / 2, w, h);
       edPen.restore();
     }
   }
@@ -329,14 +334,14 @@ function edDrawText(time, clip) {
   }
 }
 
-// ---------- Titles: when they show ----------
+// ---------- When titles and pictures show ----------
 
 const edTotal = () => edClips.reduce((sum, clip) => sum + edLength(clip), 0);
 
-// If you cut your video shorter, keep every title inside it
-function edTitleTimes(title, total) {
-  const start = Math.min(title.start, Math.max(0, total - 0.5));
-  return { start, end: Math.min(Math.max(title.end, start + 0.5), total) };
+// If you cut your video shorter, keep every title and picture inside it
+function edTimes(extra, total) {
+  const start = Math.min(extra.start, Math.max(0, total - 0.5));
+  return { start, end: Math.min(Math.max(extra.end, start + 0.5), total) };
 }
 
 // Where is this moment on the strip, in pixels? And the other way around.
@@ -364,23 +369,30 @@ function edXToTime(x) {
   return before;
 }
 
-// The row of title bars under the strip
+// The bars under the strip: plum for titles, blue for pictures.
+// Two bars at the same moment go on separate rows, so they don't cover each other.
 const edLane = document.getElementById("ed-lane");
 function edRenderLane() {
   const total = edTotal();
-  edLane.hidden = !edTitles.length || !edClips.length;
+  edLane.hidden = !edExtras.length || !edClips.length;
   if (edLane.hidden) return edLane.replaceChildren();
-  edLane.replaceChildren(...edTitles.map((title) => {
-    const { start, end } = edTitleTimes(title, total);
-    const bar = make("div", "ed-title-bar" + (title === edPickedTitle ? " selected" : ""));
-    bar.append(make("span", "", Object.values(title.words).join(" ")));
+  const rows = []; // when each row is free again
+  edLane.replaceChildren(...edInLayers().reverse().sort((a, b) => a.start - b.start).map((extra) => {
+    const { start, end } = edTimes(extra, total);
+    let row = rows.findIndex((free) => free <= start + 0.01);
+    if (row === -1) row = rows.length;
+    rows[row] = end;
+    const bar = make("div", "ed-bar-item" + (extra.picture ? " picture" : "") + (extra === edPicked ? " selected" : ""));
+    bar.append(make("span", "", extra.picture ? "Picture" : Object.values(extra.words).join(" ")));
+    bar.style.top = Math.min(row, 2) * 28 + "px"; // three rows at most, so your video doesn't shrink too much
     bar.style.left = edTimeToX(start) + "px";
     bar.style.width = edTimeToX(end) - edTimeToX(start) + "px";
     // Drag the middle to move it, or an end to change when it starts or stops
     for (const part of ["left", "right"]) bar.append(make("i", part));
-    bar.addEventListener("pointerdown", (event) => edDragBar(event, title, bar));
+    bar.addEventListener("pointerdown", (event) => edDragBar(event, extra, bar));
     return bar;
   }));
+  edLane.style.height = Math.min(rows.length, 3) * 28 - 2 + "px";
 }
 
 function edDragBar(event, title, bar) {
@@ -388,7 +400,7 @@ function edDragBar(event, title, bar) {
   edPause();
   const part = event.target.className; // "left", "right", or something else for the middle
   const total = edTotal();
-  const { start, end } = edTitleTimes(title, total);
+  const { start, end } = edTimes(title, total);
   const grabbedAt = edXToTime(event.clientX - edLane.getBoundingClientRect().left);
   let moved = false;
   bar.setPointerCapture(event.pointerId);
@@ -404,7 +416,7 @@ function edDragBar(event, title, bar) {
       title.start = start + slide;
       title.end = end + slide;
     }
-    const now = edTitleTimes(title, total);
+    const now = edTimes(title, total);
     bar.style.left = edTimeToX(now.start) + "px";
     bar.style.width = edTimeToX(now.end) - edTimeToX(now.start) + "px";
     edDraw();
@@ -412,7 +424,7 @@ function edDragBar(event, title, bar) {
   bar.addEventListener("pointermove", drag);
   bar.addEventListener("lostpointercapture", () => {
     bar.removeEventListener("pointermove", drag);
-    edPickTitle(title);
+    edPick(title);
   }, { once: true });
 }
 
@@ -451,28 +463,30 @@ function edAddTitle(style) {
   // Start at the white line and stay for 3 seconds
   title.start = Math.max(0, Math.min(edNow(), edTotal() - 1));
   title.end = title.start + 3;
-  edTitles.push(title);
-  edPickTitle(title);
+  edExtras.push(title);
+  edPick(title);
 }
 
-// Choose a title to edit, or null to go back to the list of styles
-function edPickTitle(title) {
-  edPickedTitle = title;
-  if (title) edShowPanel("titles");
-  edShowTitleForm();
+// Choose a title or picture to edit, or null when you're done
+function edPick(extra) {
+  edPicked = extra;
+  if (extra) edShowPanel(extra.picture ? "pictures" : "titles");
+  edShowForms();
   edRenderLane();
   edDraw();
 }
 
-function edChangeTitle(change) {
-  Object.assign(edPickedTitle, change);
-  edPickedTitle.layout = null; // the words changed, so work out the spots again
+function edChange(change) {
+  Object.assign(edPicked, change);
+  edPicked.layout = null; // something changed, so work out the spots again
   edRenderLane();
   edDraw();
 }
 
-function edShowTitleForm() {
-  const title = edPickedTitle;
+// Show the right boxes for whatever you picked
+function edShowForms() {
+  edShowPictureForm();
+  const title = edPicked?.picture ? null : edPicked;
   edStyleGrid.hidden = Boolean(title);
   edTitleForm.hidden = !title;
   if (!title) return;
@@ -488,7 +502,7 @@ function edShowTitleForm() {
     input.addEventListener("input", () => {
       if (!remembered) edRemember();
       remembered = true;
-      edChangeTitle({ words: { ...title.words, [field]: input.value } });
+      edChange({ words: { ...title.words, [field]: input.value } });
     });
     label.append(input);
     return label;
@@ -502,8 +516,8 @@ function edShowTitleForm() {
   picker.onchange = () => {
     if (picker.value === "") return;
     edRemember();
-    edChangeTitle({ words: edSplitIdea(ideas[picker.value].text, Object.keys(title.words)) });
-    edShowTitleForm();
+    edChange({ words: edSplitIdea(ideas[picker.value].text, Object.keys(title.words)) });
+    edShowForms();
   };
   document.getElementById("ed-title-size").value = title.size;
 }
@@ -520,25 +534,28 @@ function edSplitIdea(idea, fields) {
   return Object.fromEntries(fields.map((field, i) => [field, pieces[i]]));
 }
 
-const edTitleSize = document.getElementById("ed-title-size");
-edTitleSize.addEventListener("pointerdown", () => edRemember());
-edTitleSize.addEventListener("input", () => edChangeTitle({ size: Number(edTitleSize.value) }));
-document.getElementById("ed-title-short").addEventListener("click", () => {
-  edRemember();
-  edChangeTitle({ end: edPickedTitle.start + 3 });
-});
-document.getElementById("ed-title-whole").addEventListener("click", () => {
-  edRemember();
-  edChangeTitle({ start: 0, end: Infinity });
-});
-document.getElementById("ed-title-done").addEventListener("click", () => edPickTitle(null));
-document.getElementById("ed-title-delete").addEventListener("click", () => {
-  edRemember();
-  edTitles = edTitles.filter((title) => title !== edPickedTitle);
-  edPickTitle(null);
-});
+// The Titles and Pictures panels have the same controls at the bottom
+for (const kind of ["title", "picture"]) {
+  const control = (name) => document.getElementById("ed-" + kind + "-" + name);
+  control("size").addEventListener("pointerdown", () => edRemember());
+  control("size").addEventListener("input", (event) => edChange({ size: Number(event.target.value) }));
+  control("short").addEventListener("click", () => {
+    edRemember();
+    edChange({ end: edPicked.start + 3 });
+  });
+  control("whole").addEventListener("click", () => {
+    edRemember();
+    edChange({ start: 0, end: Infinity });
+  });
+  control("done").addEventListener("click", () => edPick(null));
+  control("delete").addEventListener("click", () => {
+    edRemember();
+    edExtras = edExtras.filter((extra) => extra !== edPicked);
+    edPick(null);
+  });
+}
 
-// ---------- Moving words by dragging them on the video ----------
+// ---------- Moving things by dragging them on the video ----------
 
 const edVideoBox = document.getElementById("ed-canvas");
 let edCaptionHeight = 0; // how tall the caption on screen is right now (0 means there isn't one)
@@ -550,23 +567,27 @@ edVideoBox.addEventListener("pointerdown", (event) => {
   const place = (e) => ({ x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height });
   const from = place(event);
 
-  // Which title is under the mouse? Check the top one first.
+  // Which title or picture is under the mouse? Check the top one first.
   const time = edNow();
   const total = edTotal();
-  const title = [...edTitles].reverse().find((t) => {
-    const { start, end } = edTitleTimes(t, total);
-    if (!t.layout || ((time < start || time > end) && t !== edPickedTitle)) return false;
-    return Math.abs(from.x - t.x) * ED_WIDTH < (t.layout.width * t.size) / 2 + 25 &&
-           Math.abs(from.y - t.y) * ED_HEIGHT < (t.layout.height * t.size) / 2 + 25;
+  const title = edInLayers().reverse().find((t) => {
+    const { start, end } = edTimes(t, total);
+    if (!t.layout || ((time < start || time > end) && t !== edPicked)) return false;
+    // Turn the mouse position by the tilt, so a tilted picture still has a neat box to grab
+    const turn = (-(t.tilt || 0) * Math.PI) / 180;
+    const right = (from.x - t.x) * ED_WIDTH;
+    const down = (from.y - t.y) * ED_HEIGHT;
+    return Math.abs(right * Math.cos(turn) - down * Math.sin(turn)) < (t.layout.width * t.size) / 2 + 25 &&
+           Math.abs(right * Math.sin(turn) + down * Math.cos(turn)) < (t.layout.height * t.size) / 2 + 25;
   });
   const onCaption = !title && edCaptionHeight && Math.abs(from.y - edCaptionLook.y) * ED_HEIGHT < edCaptionHeight / 2 + 25;
   if (!title && !onCaption) {
-    if (edPickedTitle) edPickTitle(null);
+    if (edPicked) edPick(null);
     return;
   }
 
   edPause();
-  if (title) edPickTitle(title);
+  if (title) edPick(title);
   const startAt = title ? { x: title.x, y: title.y } : { y: edCaptionLook.y };
   let moved = false;
   edVideoBox.setPointerCapture(event.pointerId);
@@ -734,7 +755,7 @@ edShowCaptionLook();
 // ---------- Fonts ----------
 // A canvas doesn't wait for fonts, it just uses a plain one. So load them all, then draw again.
 function edFontsReady() {
-  edTitles.forEach((title) => { title.layout = null; });
+  edExtras.forEach((title) => { title.layout = null; });
   edRenderStyles();
   edDraw();
 }

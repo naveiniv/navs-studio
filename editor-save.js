@@ -53,7 +53,7 @@ function edSetUpMixer() {
 async function edSave() {
   if (!edClips.length || edSaving) return;
   edPause();
-  edPickTitle(null); // so the dashed box around a title isn't in your video
+  edPick(null); // so the dashed box you see while editing isn't in your video
   edSaving = { recorder: null, cancelled: false, problem: "" };
   const saving = edSaving;
   edShowSaving("Getting ready...", "");

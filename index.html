@@ -234,7 +234,7 @@
             <button class="ed-tool active" type="button" data-panel="clips"><img src="assets/stickers/cute-film.png" alt="">Clips</button>
             <button class="ed-tool" type="button" data-panel="titles"><img src="assets/stickers/cute-pen.png" alt="">Titles</button>
             <button class="ed-tool" type="button" data-panel="captions"><img src="assets/stickers/bunny-matcha.png" alt="">Captions</button>
-            <button class="ed-tool" type="button" disabled><img src="assets/stickers/flowers.png" alt="">Pictures</button>
+            <button class="ed-tool" type="button" data-panel="pictures"><img src="assets/stickers/flowers.png" alt="">Pictures</button>
             <button class="ed-tool" type="button" data-panel="auto"><img src="assets/stickers/pile-fairy.png" alt="">Auto edit</button>
             <button class="ed-tool" type="button" data-panel="cut"><img src="assets/stickers/cute-keys.png" alt="">Cut</button>
           </div>
@@ -278,6 +278,36 @@
             <p class="ed-info ed-tip">Drag the title on your video to move it. Drag its bar under the strip to change when it shows.</p>
             <button id="ed-title-done" class="ed-main-btn" type="button">Done</button>
             <button id="ed-title-delete" class="ed-soft-btn" type="button">Delete this title</button>
+          </div>
+        </div>
+
+        <!-- Pictures: paste them from Pinterest, or choose files -->
+        <div class="ed-glass ed-panel" id="ed-panel-pictures" hidden>
+          <h3>Pictures</h3>
+          <div id="ed-picture-list">
+            <button id="ed-picture-add" type="button">Copy a picture on Pinterest, then paste it here with Cmd + V<small>or click to choose one from your laptop</small></button>
+            <input id="ed-picture-files" type="file" accept="image/*" multiple hidden>
+            <p id="ed-picture-message" class="ed-message" role="status"></p>
+            <p id="ed-shelf-label" class="ed-label ed-step" hidden>Your pictures</p>
+            <div id="ed-shelf"></div>
+          </div>
+          <div id="ed-picture-form" hidden>
+            <p class="ed-label">Frame</p>
+            <div id="ed-picture-frame" class="ed-choices">
+              <button type="button" data-frame="none">None</button>
+              <button type="button" data-frame="polaroid">Polaroid</button>
+              <button type="button" data-frame="tape">Tape</button>
+            </div>
+            <label class="ed-field ed-step">Size <input id="ed-picture-size" type="range" min="0.3" max="2.4" step="0.02"></label>
+            <label class="ed-field">Tilt <input id="ed-picture-tilt" type="range" min="-30" max="30" step="1"></label>
+            <p class="ed-label">Show for</p>
+            <div class="ed-choices">
+              <button id="ed-picture-short" type="button">3 seconds</button>
+              <button id="ed-picture-whole" type="button">Whole video</button>
+            </div>
+            <p class="ed-info ed-tip">Drag the picture on your video to move it. Drag its blue bar under the strip to change when it shows.</p>
+            <button id="ed-picture-done" class="ed-main-btn" type="button">Done</button>
+            <button id="ed-picture-delete" class="ed-soft-btn" type="button">Take it off my video</button>
           </div>
         </div>
 
@@ -420,6 +450,7 @@
   <!-- Load the behavior (JavaScript) last, after the page exists -->
   <script src="app.js"></script>
   <script src="editor-text.js"></script>
+  <script src="editor-pictures.js"></script>
   <script src="editor.js"></script>
   <script src="editor-save.js"></script>
 </body>

@@ -1,0 +1,749 @@
+// ===================== Video editor: titles and captions =====================
+// Everything here is words drawn on top of your video.
+// editor.js draws the video frame first, then calls edDrawText() to add these on top.
+//
+// All positions are for a canvas that is 1080 wide and 1920 tall.
+
+const ED_WIDTH = 1080;
+const ED_HEIGHT = 1920;
+const ED_PINK = "#F6CBD1";
+
+// ---------- Your nine titles ----------
+// Each style is a recipe:
+//   fields: the words you can type, with an example
+//   blocks: how to draw them, from top to bottom
+//           [which field, font, size, colour, extra settings]
+const ED_STYLES = {
+  finish: {
+    name: "Big finish",
+    fields: { "Small line": "life isn't boring without a man,", "Big line": "you're just boring" },
+    blocks: [["Small line", 'italic 500 {} "Cormorant Garamond"', 72, "#fff"],
+             ["Big line", '700 {} "Playfair Display"', 128, "#fff"]],
+  },
+  script: {
+    name: "Script + block",
+    fields: { "Script line": "things i wish", "Block line": "I knew before uni" },
+    blocks: [["Script line", '400 {} "Pinyon Script"', 184, ED_PINK, { line: 0.72 }],
+             ["Block line", "400 {} Anton", 128, "#fff", { caps: true, line: 1.15 }]],
+  },
+  bouquet: {
+    name: "Bouquet",
+    fields: { "Your words": "taking my parents to eat Italian" },
+    blocks: [["Your words", '400 {} "Abril Fatface"', 128, "#F9E4DF", { width: 700 }]],
+    sticker: { src: "assets/stickers/cute-bouquet.png", width: 220, tilt: 14 },
+  },
+  swap: {
+    name: "Swap",
+    fields: { "Line 1": "are you", "Pink word 1": "busy", "Line 2": "or just", "Pink word 2": "loud?" },
+    pairs: { font: '400 {} "Instrument Serif"', pinkFont: 'italic 400 {} "Instrument Serif"', size: 134, rows: [["Line 1", "Pink word 1"], ["Line 2", "Pink word 2"]] },
+  },
+  giant: {
+    name: "Giant word",
+    fields: { "Small line": "nobody is ready to hear this about", "Giant word": "campus" },
+    blocks: [["Small line", 'italic 500 {} "Cormorant Garamond"', 66, "#fff"],
+             ["Giant word", "400 {} Anton", 300, "#F9E4DF", { caps: true, fit: true, line: 1.12, gap: 34 }]],
+  },
+  letter: {
+    name: "Love letter",
+    fields: { "Greeting": "dear first years,", "Message": "nobody cares what you got in high school" },
+    blocks: [["Greeting", '400 {} "Pinyon Script"', 164, "#fff", { line: 0.95 }],
+             ["Message", '500 {} "DM Sans"', 56, "#fff", { line: 1.25, width: 720, gap: 44 }]],
+  },
+  versus: {
+    name: "Side by side",
+    fields: { "Left": "rich uni", "Middle": "vs", "Right": "broke uni" },
+    sides: { font: '900 {} "Playfair Display"', size: 122, middleFont: '400 {} "Pinyon Script"', middleSize: 152 },
+  },
+  definition: {
+    name: "Definition",
+    fields: { "Word": "girl dad", "Kind": "noun", "Meaning": "a man who now has opinions about matcha" },
+    left: true,
+    blocks: [["Word", '400 {} "Instrument Serif"', 146, "#fff"],
+             ["Kind", 'italic 400 {} "Instrument Serif"', 58, ED_PINK, { gap: 8 }],
+             ["Meaning", '500 {} "DM Sans"', 50, "#fff", { line: 1.3, gap: 26, width: 760 }]],
+  },
+  signoff: {
+    name: "Sign off",
+    fields: { "Hot take": "your degree is not your personality", "Signature": "love, Nav" },
+    blocks: [["Hot take", '900 {} "Playfair Display"', 108, "#fff"],
+             ["Signature", '400 {} "Pinyon Script"', 122, ED_PINK, { gap: 26, shift: 180 }]],
+  },
+};
+
+// ---------- Your four caption fonts ----------
+// tilt: how many degrees each letter can lean. outline: a dark line around the letters.
+const ED_CAPTION_FONTS = {
+  londrina: { name: "Londrina", font: '900 {} "Londrina Solid"', size: 112, tilt: 5, outline: true },
+  playfair: { name: "Playfair", font: '800 {} "Playfair Display"', size: 88, tilt: 0, outline: true },
+  tilted: { name: "Playfair tilted", font: '900 {} "Playfair Display"', size: 88, tilt: 5, outline: true },
+  instrument: { name: "Instrument", font: '400 {} "Instrument Serif"', size: 112, tilt: 0, outline: false },
+};
+
+let edTitles = [];        // the titles on this video
+let edPickedTitle = null; // the one you're editing
+// Your caption look. It's remembered for your next video.
+let edCaptionLook = { font: "instrument", size: 1, y: 0.7, show: true, ...JSON.parse(localStorage.getItem("captionLook") || "{}") };
+
+// "400 {} Anton" with size 128 becomes "400 128px Anton", which is how a canvas wants it
+const edFont = (font, size) => font.replace("{}", size + "px");
+
+// ---------- Working out where the words go ----------
+
+// How wide would these words be?
+function edWidth(text, font) {
+  edPen.font = font;
+  return edPen.measureText(text).width;
+}
+
+// Break words onto lines that fit, and keep the lines about the same length so it looks tidy
+function edWrap(text, font, maxWidth) {
+  const words = text.trim().split(/\s+/);
+  const fill = (limit) => {
+    const lines = [words[0]];
+    for (const word of words.slice(1)) {
+      const longer = lines.at(-1) + " " + word;
+      if (edWidth(longer, font) <= limit) lines[lines.length - 1] = longer;
+      else lines.push(word);
+    }
+    return lines;
+  };
+  // Start with the fewest lines possible, then squeeze the width until it would need one more line
+  let best = fill(maxWidth);
+  const fewest = best.length;
+  for (let limit = maxWidth - 20; limit > 200 && fewest > 1; limit -= 20) {
+    const lines = fill(limit);
+    if (lines.length > fewest || lines.some((line) => edWidth(line, font) > limit)) break;
+    best = lines;
+  }
+  return best;
+}
+
+// Turn a title into a list of words with exact spots, measured from the title's centre
+function edLayTitle(title) {
+  const style = ED_STYLES[title.style];
+  const words = (field) => (title.words[field] || "").trim();
+  const items = []; // { text, font, color, x, y }  x is the left edge, y is the middle of the line
+  let y = 0;
+
+  if (style.blocks) {
+    for (const [field, font, normalSize, color, extra = {}] of style.blocks) {
+      const text = extra.caps ? words(field).toUpperCase() : words(field);
+      if (!text) continue;
+      const maxWidth = extra.width || 900;
+      let size = normalSize;
+      if (extra.fit) size = Math.min(size, (size * maxWidth) / edWidth(text, edFont(font, size))); // shrink until it fits on one line
+      // A single very long word also has to fit
+      const widest = Math.max(...text.split(/\s+/).map((word) => edWidth(word, edFont(font, size))));
+      if (widest > maxWidth) size = (size * maxWidth) / widest;
+      const ready = edFont(font, size);
+      const lineHeight = size * (extra.line || 1);
+      if (items.length) y += extra.gap || 0;
+      for (const line of extra.fit ? [text] : edWrap(text, ready, maxWidth)) {
+        const width = edWidth(line, ready);
+        items.push({ text: line, font: ready, color, width, x: (style.left ? 0 : -width / 2) + (extra.shift || 0), y: y + lineHeight / 2 });
+        y += lineHeight;
+      }
+    }
+  } else if (style.pairs) {
+    // Two rows, each with white words and then a pink word
+    const { font, pinkFont, rows } = style.pairs;
+    let size = style.pairs.size;
+    const rowWidth = ([white, pink]) => edWidth(words(white) + " ", edFont(font, size)) + edWidth(words(pink), edFont(pinkFont, size));
+    const widest = Math.max(...rows.map(rowWidth));
+    if (widest > 900) size *= 900 / widest;
+    for (const row of rows) {
+      if (!words(row[0]) && !words(row[1])) continue;
+      let x = -rowWidth(row) / 2;
+      for (const [field, f, color] of [[row[0], font, "#fff"], [row[1], pinkFont, ED_PINK]]) {
+        const ready = edFont(f, size);
+        const width = edWidth(words(field), ready);
+        items.push({ text: words(field), font: ready, color, width, x, y: y + size / 2 });
+        x += edWidth(words(field) + " ", edFont(font, size));
+      }
+      y += size;
+    }
+  } else {
+    // Left and right, with a script word between them. Each side stacks its words.
+    const { font, size, middleFont, middleSize } = style.sides;
+    const left = words("Left").split(/\s+/);
+    const right = words("Right").split(/\s+/);
+    const longest = (list, s) => Math.max(...list.map((word) => edWidth(word, edFont(font, s))));
+    const middle = edWidth(words("Middle"), edFont(middleFont, middleSize)) + 80;
+    const shrink = Math.min(1, (900 - middle) / (longest(left, size) + longest(right, size)));
+    const s = size * shrink;
+    const ready = edFont(font, s);
+    const total = longest(left, s) + middle + longest(right, s);
+    const height = Math.max(left.length, right.length) * s;
+    const leftEdge = -total / 2 + longest(left, s);
+    const stack = (list, place) => list.forEach((word, i) => {
+      const width = edWidth(word, ready);
+      items.push({ text: word, font: ready, color: "#fff", width, x: place(width), y: height / 2 + (i - (list.length - 1) / 2) * s });
+    });
+    stack(left, (width) => leftEdge - width);
+    stack(right, () => leftEdge + middle);
+    items.push({ text: words("Middle"), font: edFont(middleFont, middleSize), color: ED_PINK, width: middle - 80, x: leftEdge + 40, y: height / 2 });
+    y = height;
+  }
+
+  // Centre everything around (0, 0), so moving and resizing the title is easy
+  const lefts = items.map((item) => item.x);
+  const rights = items.map((item) => item.x + item.width);
+  const width = items.length ? Math.max(...rights) - Math.min(...lefts) : 0;
+  const nudge = style.left ? -width / 2 : 0;
+  items.forEach((item) => { item.x += nudge; item.y -= y / 2; });
+  // How far the words reach on each side (used for the box you grab)
+  const reach = Math.max(0, ...lefts.map((x) => Math.abs(x + nudge)), ...rights.map((x) => Math.abs(x + nudge)));
+  return { items, width: Math.max(reach * 2, 120), height: Math.max(y, 120) };
+}
+
+// ---------- Drawing ----------
+
+const edStickers = {}; // pictures used by titles, loaded once
+Object.values(ED_STYLES).forEach(({ sticker }) => {
+  if (!sticker) return;
+  const picture = new Image();
+  picture.src = sticker.src;
+  picture.addEventListener("load", edFontsReady);
+  edStickers[sticker.src] = picture;
+});
+
+function edShadow(pen, blur, color) {
+  pen.shadowBlur = blur;
+  pen.shadowColor = color;
+  pen.shadowOffsetY = blur ? 4 : 0;
+}
+
+function edDrawTitle(pen, title) {
+  const layout = title.layout || (title.layout = edLayTitle(title));
+  pen.save();
+  pen.translate(title.x * ED_WIDTH, title.y * ED_HEIGHT);
+  pen.scale(title.size, title.size);
+  pen.textAlign = "left";
+  pen.textBaseline = "middle";
+  edShadow(pen, 22, "rgba(0, 0, 0, 0.6)");
+  for (const item of layout.items) {
+    pen.font = item.font;
+    pen.fillStyle = item.color;
+    pen.fillText(item.text, item.x, item.y);
+  }
+  const { sticker } = ED_STYLES[title.style];
+  const picture = sticker && edStickers[sticker.src];
+  if (picture?.complete && picture.naturalWidth) {
+    const height = (sticker.width * picture.naturalHeight) / picture.naturalWidth;
+    pen.translate(layout.width / 2 + sticker.width * 0.32, layout.height / 2 - height * 0.3);
+    pen.rotate((sticker.tilt * Math.PI) / 180);
+    pen.drawImage(picture, -sticker.width / 2, -height / 2, sticker.width, height);
+  }
+  pen.restore();
+}
+
+// Draw one caption. "now" is the moment in the file, so we know which word to colour pink.
+function edDrawCaption(pen, caption, now) {
+  const look = ED_CAPTION_FONTS[edCaptionLook.font];
+  const size = look.size * edCaptionLook.size;
+  const font = edFont(look.font, size);
+  const space = edWidth(" ", font);
+  const lines = edWrap(caption.words.map((w) => w.word).join(" "), font, 860);
+  const spoken = caption.words.findLast((w) => now >= w.start - 0.05);
+
+  pen.save();
+  pen.font = font;
+  pen.textAlign = "left";
+  pen.textBaseline = "middle";
+  pen.lineJoin = "round";
+  pen.lineWidth = size * 0.2;
+  pen.strokeStyle = "#2B1A22";
+  let wordNumber = 0;
+  let letterNumber = 0;
+  const letters = [];
+  lines.forEach((line, row) => {
+    let x = (ED_WIDTH - edWidth(line, font)) / 2;
+    const y = edCaptionLook.y * ED_HEIGHT + (row - (lines.length - 1) / 2) * size * 1.08;
+    for (const word of line.split(" ")) {
+      // One caption word can hold a space if you typed one, so count along by its pieces
+      const color = edWordAt(caption, wordNumber++) === spoken ? ED_PINK : "#fff";
+      const pieces = look.tilt ? [...word] : [word];
+      for (const piece of pieces) {
+        const width = edWidth(piece, font);
+        // sin() of a growing number jumps around like random, but gives the same tilt every frame
+        const tilt = look.tilt * Math.sin(++letterNumber * 12.99);
+        letters.push({ piece, x: x + width / 2, y: y + (look.tilt ? Math.sin(letterNumber * 7.3) * size * 0.03 : 0), width, tilt, color });
+        x += width;
+      }
+      x += space;
+    }
+  });
+  const each = (draw) => letters.forEach((l) => {
+    pen.save();
+    pen.translate(l.x, l.y);
+    pen.rotate((l.tilt * Math.PI) / 180);
+    draw(l);
+    pen.restore();
+  });
+  // All the outlines first, so one letter's outline never covers its neighbour
+  if (look.outline) each((l) => pen.strokeText(l.piece, -l.width / 2, 0));
+  else edShadow(pen, 20, "rgba(0, 0, 0, 0.85)");
+  each((l) => { pen.fillStyle = l.color; pen.fillText(l.piece, -l.width / 2, 0); });
+  pen.restore();
+  return lines.length * size * 1.08;
+}
+
+// The caption word that the nth written word belongs to
+function edWordAt(caption, n) {
+  for (const w of caption.words) {
+    n -= w.word.split(/\s+/).length;
+    if (n < 0) return w;
+  }
+}
+
+// editor.js calls this right after drawing the video frame.
+// "time" is seconds into the whole video, "clip" is the clip playing now.
+function edDrawText(time, clip) {
+  const total = edTotal();
+  for (const title of edTitles) {
+    const { start, end } = edTitleTimes(title, total);
+    const showing = time >= start && (time < end || end >= total);
+    // While you're editing a title, always show it so you can see what you're doing
+    const editing = title === edPickedTitle && !edPlaying;
+    if (!showing && !editing) continue;
+    if (!showing) edPen.globalAlpha = 0.45;
+    edDrawTitle(edPen, title);
+    edPen.globalAlpha = 1;
+    if (editing) {
+      const { width, height } = title.layout;
+      const w = width * title.size + 50;
+      const h = height * title.size + 50;
+      edPen.save();
+      edPen.strokeStyle = ED_PINK;
+      edPen.lineWidth = 4;
+      edPen.setLineDash([16, 12]);
+      edPen.strokeRect(title.x * ED_WIDTH - w / 2, title.y * ED_HEIGHT - h / 2, w, h);
+      edPen.restore();
+    }
+  }
+  if (edCaptionLook.show) {
+    const now = clip.video.currentTime;
+    const caption = edCaptions.find((c) => c.clip === clip && now >= c.start && now < c.end);
+    edCaptionHeight = caption ? edDrawCaption(edPen, caption, now) : 0;
+    edMarkCaption(caption);
+  }
+}
+
+// ---------- Titles: when they show ----------
+
+const edTotal = () => edClips.reduce((sum, clip) => sum + edLength(clip), 0);
+
+// If you cut your video shorter, keep every title inside it
+function edTitleTimes(title, total) {
+  const start = Math.min(title.start, Math.max(0, total - 0.5));
+  return { start, end: Math.min(Math.max(title.end, start + 0.5), total) };
+}
+
+// Where is this moment on the strip, in pixels? And the other way around.
+function edTimeToX(time) {
+  let before = 0;
+  const boxes = edStrip.querySelectorAll(".ed-clip");
+  for (const [i, clip] of edClips.entries()) {
+    const length = edLength(clip);
+    if (time <= before + length || i === edClips.length - 1) {
+      return boxes[i].offsetLeft + Math.min(1, (time - before) / length) * boxes[i].offsetWidth;
+    }
+    before += length;
+  }
+  return 0;
+}
+function edXToTime(x) {
+  let before = 0;
+  const boxes = edStrip.querySelectorAll(".ed-clip");
+  for (const [i, clip] of edClips.entries()) {
+    if (x <= boxes[i].offsetLeft + boxes[i].offsetWidth) {
+      return before + Math.max(0, (x - boxes[i].offsetLeft) / boxes[i].offsetWidth) * edLength(clip);
+    }
+    before += edLength(clip);
+  }
+  return before;
+}
+
+// The row of title bars under the strip
+const edLane = document.getElementById("ed-lane");
+function edRenderLane() {
+  const total = edTotal();
+  edLane.hidden = !edTitles.length || !edClips.length;
+  if (edLane.hidden) return edLane.replaceChildren();
+  edLane.replaceChildren(...edTitles.map((title) => {
+    const { start, end } = edTitleTimes(title, total);
+    const bar = make("div", "ed-title-bar" + (title === edPickedTitle ? " selected" : ""));
+    bar.append(make("span", "", Object.values(title.words).join(" ")));
+    bar.style.left = edTimeToX(start) + "px";
+    bar.style.width = edTimeToX(end) - edTimeToX(start) + "px";
+    // Drag the middle to move it, or an end to change when it starts or stops
+    for (const part of ["left", "right"]) bar.append(make("i", part));
+    bar.addEventListener("pointerdown", (event) => edDragBar(event, title, bar));
+    return bar;
+  }));
+}
+
+function edDragBar(event, title, bar) {
+  event.preventDefault();
+  edPause();
+  const part = event.target.className; // "left", "right", or something else for the middle
+  const total = edTotal();
+  const { start, end } = edTitleTimes(title, total);
+  const grabbedAt = edXToTime(event.clientX - edLane.getBoundingClientRect().left);
+  let moved = false;
+  bar.setPointerCapture(event.pointerId);
+  const drag = (move) => {
+    if (!moved && Math.abs(move.clientX - event.clientX) < 3) return; // just a click so far
+    if (!moved) edRemember();
+    moved = true;
+    const shift = edXToTime(move.clientX - edLane.getBoundingClientRect().left) - grabbedAt;
+    if (part === "left") title.start = Math.min(Math.max(0, start + shift), end - 0.5);
+    else if (part === "right") title.end = Math.max(Math.min(total, end + shift), start + 0.5);
+    else {
+      const slide = Math.min(Math.max(shift, -start), total - end);
+      title.start = start + slide;
+      title.end = end + slide;
+    }
+    const now = edTitleTimes(title, total);
+    bar.style.left = edTimeToX(now.start) + "px";
+    bar.style.width = edTimeToX(now.end) - edTimeToX(now.start) + "px";
+    edDraw();
+  };
+  bar.addEventListener("pointermove", drag);
+  bar.addEventListener("lostpointercapture", () => {
+    bar.removeEventListener("pointermove", drag);
+    edPickTitle(title);
+  }, { once: true });
+}
+
+// ---------- Titles: the panel ----------
+
+const edTitlePanel = document.getElementById("ed-panel-titles");
+const edStyleGrid = document.getElementById("ed-styles");
+const edTitleForm = document.getElementById("ed-title-form");
+
+const edNewTitle = (style) => ({ style, words: { ...ED_STYLES[style].fields }, x: 0.5, y: 0.25, size: 1, start: 0, end: 3 });
+
+// Draw each style on its own little canvas, using the same code that draws on your video
+function edRenderStyles() {
+  edStyleGrid.replaceChildren(...Object.entries(ED_STYLES).map(([key, style]) => {
+    const picture = document.createElement("canvas");
+    picture.width = 480;
+    picture.height = 270;
+    const pen = picture.getContext("2d");
+    pen.scale(480 / ED_WIDTH, 480 / ED_WIDTH);
+    edDrawTitle(pen, { ...edNewTitle(key), y: 304 / ED_HEIGHT, size: 0.95 });
+    const button = makeButton("", () => edAddTitle(key), "ed-style");
+    button.append(picture, make("span", "", style.name));
+    return button;
+  }));
+}
+
+function edAddTitle(style) {
+  if (!edClips.length) {
+    document.getElementById("ed-title-message").textContent = "Add a clip first, so your title has something to sit on.";
+    return;
+  }
+  document.getElementById("ed-title-message").textContent = "";
+  edPause();
+  edRemember();
+  const title = edNewTitle(style);
+  // Start at the white line and stay for 3 seconds
+  title.start = Math.max(0, Math.min(edNow(), edTotal() - 1));
+  title.end = title.start + 3;
+  edTitles.push(title);
+  edPickTitle(title);
+}
+
+// Choose a title to edit, or null to go back to the list of styles
+function edPickTitle(title) {
+  edPickedTitle = title;
+  if (title) edShowPanel("titles");
+  edShowTitleForm();
+  edRenderLane();
+  edDraw();
+}
+
+function edChangeTitle(change) {
+  Object.assign(edPickedTitle, change);
+  edPickedTitle.layout = null; // the words changed, so work out the spots again
+  edRenderLane();
+  edDraw();
+}
+
+function edShowTitleForm() {
+  const title = edPickedTitle;
+  edStyleGrid.hidden = Boolean(title);
+  edTitleForm.hidden = !title;
+  if (!title) return;
+  document.getElementById("ed-title-name").textContent = ED_STYLES[title.style].name;
+
+  document.getElementById("ed-title-words").replaceChildren(...Object.keys(ED_STYLES[title.style].fields).map((field) => {
+    const label = make("label", "ed-field", field);
+    const input = document.createElement("input");
+    input.value = title.words[field];
+    input.maxLength = 120;
+    let remembered = false; // one undo step for each time you type in a box, not one for every letter
+    input.addEventListener("focus", () => { remembered = false; });
+    input.addEventListener("input", () => {
+      if (!remembered) edRemember();
+      remembered = true;
+      edChangeTitle({ words: { ...title.words, [field]: input.value } });
+    });
+    label.append(input);
+    return label;
+  }));
+
+  // Your sticky notes from the Ideas page
+  const ideas = pins.filter((pin) => pin.type === "note" && pin.text?.trim());
+  const picker = document.getElementById("ed-title-idea");
+  picker.parentElement.hidden = !ideas.length;
+  picker.replaceChildren(new Option("Pick a sticky note...", ""), ...ideas.map((pin, i) => new Option(pin.text.trim().slice(0, 60), i)));
+  picker.onchange = () => {
+    if (picker.value === "") return;
+    edRemember();
+    edChangeTitle({ words: edSplitIdea(ideas[picker.value].text, Object.keys(title.words)) });
+    edShowTitleForm();
+  };
+  document.getElementById("ed-title-size").value = title.size;
+}
+
+// Share an idea out between a title's boxes: first at a comma or full stop, otherwise evenly
+function edSplitIdea(idea, fields) {
+  const words = idea.trim().split(/\s+/);
+  const pieces = [];
+  for (let left = fields.length; left > 0; left--) {
+    if (left === 1) { pieces.push(words.splice(0).join(" ")); break; }
+    const pause = words.findIndex((word, i) => /[,.:;?!]$/.test(word) && i < words.length - 1);
+    pieces.push(words.splice(0, left === 2 && pause !== -1 ? pause + 1 : Math.ceil(words.length / left)).join(" "));
+  }
+  return Object.fromEntries(fields.map((field, i) => [field, pieces[i]]));
+}
+
+const edTitleSize = document.getElementById("ed-title-size");
+edTitleSize.addEventListener("pointerdown", () => edRemember());
+edTitleSize.addEventListener("input", () => edChangeTitle({ size: Number(edTitleSize.value) }));
+document.getElementById("ed-title-short").addEventListener("click", () => {
+  edRemember();
+  edChangeTitle({ end: edPickedTitle.start + 3 });
+});
+document.getElementById("ed-title-whole").addEventListener("click", () => {
+  edRemember();
+  edChangeTitle({ start: 0, end: Infinity });
+});
+document.getElementById("ed-title-done").addEventListener("click", () => edPickTitle(null));
+document.getElementById("ed-title-delete").addEventListener("click", () => {
+  edRemember();
+  edTitles = edTitles.filter((title) => title !== edPickedTitle);
+  edPickTitle(null);
+});
+
+// ---------- Moving words by dragging them on the video ----------
+
+const edVideoBox = document.getElementById("ed-canvas");
+let edCaptionHeight = 0; // how tall the caption on screen is right now (0 means there isn't one)
+
+edVideoBox.addEventListener("pointerdown", (event) => {
+  if (!edClips.length) return;
+  // Your screen shows the canvas smaller than it is, so scale the mouse position up to match
+  const box = edVideoBox.getBoundingClientRect();
+  const place = (e) => ({ x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height });
+  const from = place(event);
+
+  // Which title is under the mouse? Check the top one first.
+  const time = edNow();
+  const total = edTotal();
+  const title = [...edTitles].reverse().find((t) => {
+    const { start, end } = edTitleTimes(t, total);
+    if (!t.layout || ((time < start || time > end) && t !== edPickedTitle)) return false;
+    return Math.abs(from.x - t.x) * ED_WIDTH < (t.layout.width * t.size) / 2 + 25 &&
+           Math.abs(from.y - t.y) * ED_HEIGHT < (t.layout.height * t.size) / 2 + 25;
+  });
+  const onCaption = !title && edCaptionHeight && Math.abs(from.y - edCaptionLook.y) * ED_HEIGHT < edCaptionHeight / 2 + 25;
+  if (!title && !onCaption) {
+    if (edPickedTitle) edPickTitle(null);
+    return;
+  }
+
+  edPause();
+  if (title) edPickTitle(title);
+  const startAt = title ? { x: title.x, y: title.y } : { y: edCaptionLook.y };
+  let moved = false;
+  edVideoBox.setPointerCapture(event.pointerId);
+  const drag = (e) => {
+    const to = place(e);
+    if (!moved && Math.hypot(to.x - from.x, to.y - from.y) < 0.01) return;
+    if (!moved && title) edRemember();
+    moved = true;
+    const y = Math.min(Math.max(startAt.y + to.y - from.y, 0.05), 0.95);
+    if (title) {
+      const x = Math.min(Math.max(startAt.x + to.x - from.x, 0.05), 0.95);
+      title.x = Math.abs(x - 0.5) < 0.02 ? 0.5 : x; // snap to the middle when you're close
+      title.y = y;
+    } else {
+      edCaptionLook.y = y;
+    }
+    edDraw();
+  };
+  edVideoBox.addEventListener("pointermove", drag);
+  edVideoBox.addEventListener("lostpointercapture", () => {
+    edVideoBox.removeEventListener("pointermove", drag);
+    if (!title) edSaveCaptionLook();
+  }, { once: true });
+});
+
+// ---------- Captions ----------
+// We don't save captions as separate text. We build them from the words Whisper heard in each file.
+// So when you trim, cut or rearrange clips, the captions always follow along.
+
+let edCaptions = []; // [{ clip, start, end, words }]  times are seconds inside the file
+
+function edBuildCaptions() {
+  edCaptions = [];
+  for (const clip of edClips) {
+    let open = null;
+    const add = (w) => {
+      const text = (open ? open.words.map((x) => x.word).join(" ") + " " : "") + w.word;
+      const before = open?.words.at(-1);
+      // Start a new caption after a sentence, after a pause, or when it's getting long
+      if (!open || text.length > 26 || /[.?!]$/.test(before.word) || w.start - before.end > 0.5) {
+        open = { clip, words: [], start: Math.max(clip.start, w.start - 0.05) };
+        edCaptions.push(open);
+      }
+      open.words.push(w);
+      open.end = Math.min(clip.end, w.end + 0.4); // stay up a moment after the last word...
+    };
+    (clip.source.words || []).filter((w) => (w.start + w.end) / 2 >= clip.start && (w.start + w.end) / 2 < clip.end).forEach(add);
+  }
+  edCaptions.forEach((caption, i) => { // ...but not once the next caption starts
+    const next = edCaptions[i + 1];
+    if (next?.clip === caption.clip) caption.end = Math.min(caption.end, next.start);
+  });
+  edRenderCaptionList();
+}
+
+const edCaptionList = document.getElementById("ed-cap-list");
+let edListShows = ""; // what the list shows now, so we only rebuild it when something really changed
+
+function edRenderCaptionList() {
+  let before = 0;
+  const starts = new Map(edClips.map((clip) => { const at = before; before += edLength(clip); return [clip, at]; }));
+  const rows = edCaptions.map((c) => ({ caption: c, at: starts.get(c.clip) + c.start - c.clip.start, text: c.words.map((w) => w.word).join(" ") }));
+  const shows = JSON.stringify(rows.map((row) => [row.at, row.text]));
+  if (shows === edListShows) return edCaptionList.querySelectorAll("input").forEach((input, i) => { input.caption = edCaptions[i]; });
+  edListShows = shows;
+  const typingIn = [...edCaptionList.querySelectorAll("input")].indexOf(document.activeElement);
+  edCaptionList.replaceChildren(...rows.map((row) => {
+    const line = make("label", "ed-cap-line");
+    const input = document.createElement("input");
+    input.value = row.text;
+    input.caption = row.caption;
+    input.addEventListener("focus", () => {
+      const { clip, start } = input.caption;
+      edPause();
+      edGoTo(edClips.indexOf(clip), start - clip.start + 0.06);
+    });
+    // The short wait lets the box you clicked next get picked first
+    input.addEventListener("change", () => setTimeout(() => edFixCaption(input.caption, input.value)));
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter") input.blur(); });
+    line.append(make("span", "", edFormat(row.at)), input);
+    return line;
+  }));
+  // Rebuilding the list would kick you out of the box you're in, so put you back
+  if (typingIn !== -1) edCaptionList.querySelectorAll("input")[typingIn]?.focus();
+}
+
+// Show which line in the list is on screen
+function edMarkCaption(caption) {
+  const now = edCaptions.indexOf(caption);
+  [...edCaptionList.children].forEach((line, i) => line.classList.toggle("now", i === now));
+}
+
+// You typed a correction. Give the new words the times of the old ones.
+function edFixCaption(caption, text) {
+  const old = caption.words;
+  const typed = text.trim().split(/\s+/).filter(Boolean);
+  const start = old[0].start;
+  const length = old.at(-1).end - start;
+  const letters = typed.join("").length;
+  let done = 0;
+  const fixed = typed.map((word, i) => {
+    if (typed.length === old.length) return { ...old[i], word }; // same number of words: keep each word's time
+    const from = start + (done / letters) * length;              // otherwise longer words get more time
+    done += word.length;
+    return { word, start: from, end: start + (done / letters) * length };
+  });
+  const { source } = caption.clip;
+  edRemember();
+  const at = source.words.indexOf(old[0]);
+  source.words = [...source.words.slice(0, at), ...fixed, ...source.words.slice(at + old.length)];
+  edBuildCaptions();
+  edDraw();
+}
+
+async function edWriteCaptions() {
+  const say = (text) => { document.getElementById("ed-cap-message").textContent = text; };
+  edPause();
+  edListening = true;
+  edShowCutInfo();
+  try {
+    const sources = [...new Set(edClips.map((clip) => clip.source))];
+    for (const [i, source] of sources.entries()) {
+      await edListen(source, (done) => say("Listening to what you say... " + Math.round(((i + done) / sources.length) * 100) + "%"));
+    }
+    edCaptionLook.show = true;
+    edShowCaptionLook();
+    edBuildCaptions();
+    say(edCaptions.length ? "Click a line to fix a word. Drag the captions on your video to move them." : "I couldn't hear anyone talking in these clips.");
+  } catch (error) {
+    say(edExplain(error));
+  } finally {
+    edListening = false;
+    edShowCutInfo();
+    edDraw();
+  }
+}
+document.getElementById("ed-cap-write").addEventListener("click", edWriteCaptions);
+
+// The font, size and on/off buttons
+function edSaveCaptionLook() {
+  localStorage.setItem("captionLook", JSON.stringify(edCaptionLook));
+}
+function edShowCaptionLook() {
+  document.querySelectorAll("#ed-cap-fonts button").forEach((b) => b.classList.toggle("active", b.dataset.font === edCaptionLook.font));
+  document.querySelectorAll("#ed-cap-size button").forEach((b) => b.classList.toggle("active", Number(b.dataset.size) === edCaptionLook.size));
+  document.getElementById("ed-cap-show").checked = edCaptionLook.show;
+}
+function edChangeCaptionLook(change) {
+  Object.assign(edCaptionLook, change);
+  edSaveCaptionLook();
+  edShowCaptionLook();
+  edDraw();
+}
+document.getElementById("ed-cap-fonts").append(...Object.entries(ED_CAPTION_FONTS).map(([key, look]) => {
+  const button = makeButton(look.name, () => edChangeCaptionLook({ font: key }));
+  button.dataset.font = key;
+  button.style.font = edFont(look.font, 19);
+  return button;
+}));
+document.querySelectorAll("#ed-cap-size button").forEach((button) =>
+  button.addEventListener("click", () => edChangeCaptionLook({ size: Number(button.dataset.size) })));
+document.getElementById("ed-cap-show").addEventListener("change", (event) => edChangeCaptionLook({ show: event.target.checked }));
+edShowCaptionLook();
+
+// ---------- Fonts ----------
+// A canvas doesn't wait for fonts, it just uses a plain one. So load them all, then draw again.
+function edFontsReady() {
+  edTitles.forEach((title) => { title.layout = null; });
+  edRenderStyles();
+  edDraw();
+}
+const edAllFonts = new Set(Object.values(ED_CAPTION_FONTS).map((look) => look.font));
+Object.values(ED_STYLES).forEach(({ blocks = [], pairs, sides }) => {
+  blocks.forEach((block) => edAllFonts.add(block[1]));
+  if (pairs) edAllFonts.add(pairs.font).add(pairs.pinkFont);
+  if (sides) edAllFonts.add(sides.font).add(sides.middleFont);
+});
+window.addEventListener("load", () => {
+  Promise.allSettled([...edAllFonts].map((font) => document.fonts.load(edFont(font, 40)))).then(edFontsReady);
+});

@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nav's Studio</title>
-  <!-- Load the fonts from Google Fonts: Cormorant Garamond (headings) and DM Sans (everything else) -->
+  <!-- Load the fonts from Google Fonts: Cormorant Garamond (headings), DM Sans (everything else), and the fonts for video titles and captions -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&family=Playfair+Display:wght@700;800;900&family=Anton&family=Abril+Fatface&family=Instrument+Serif:ital@0;1&family=Londrina+Solid:wght@900&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
   <link rel="stylesheet" href="style.css">
   <!-- The video editor has its own look file, so style.css doesn't get even longer -->
@@ -232,8 +232,8 @@
           <h2 class="page-title">Video editor</h2>
           <div class="ed-glass ed-tools">
             <button class="ed-tool active" type="button" data-panel="clips"><img src="assets/stickers/cute-film.png" alt="">Clips</button>
-            <button class="ed-tool" type="button" disabled><img src="assets/stickers/cute-pen.png" alt="">Titles</button>
-            <button class="ed-tool" type="button" disabled><img src="assets/stickers/bunny-matcha.png" alt="">Captions</button>
+            <button class="ed-tool" type="button" data-panel="titles"><img src="assets/stickers/cute-pen.png" alt="">Titles</button>
+            <button class="ed-tool" type="button" data-panel="captions"><img src="assets/stickers/bunny-matcha.png" alt="">Captions</button>
             <button class="ed-tool" type="button" disabled><img src="assets/stickers/flowers.png" alt="">Pictures</button>
             <button class="ed-tool" type="button" data-panel="auto"><img src="assets/stickers/pile-fairy.png" alt="">Auto edit</button>
             <button class="ed-tool" type="button" data-panel="cut"><img src="assets/stickers/cute-keys.png" alt="">Cut</button>
@@ -258,6 +258,44 @@
           <input id="ed-files" type="file" accept="video/*" multiple hidden>
           <p id="ed-message" class="ed-message" role="status"></p>
           <ol id="ed-list"></ol>
+        </div>
+
+        <!-- Titles: pick a style, then type your words -->
+        <div class="ed-glass ed-panel" id="ed-panel-titles" hidden>
+          <h3>Titles</h3>
+          <p id="ed-title-message" class="ed-message" role="status"></p>
+          <div id="ed-styles"></div>
+          <div id="ed-title-form" hidden>
+            <p class="ed-label" id="ed-title-name"></p>
+            <div id="ed-title-words"></div>
+            <label class="ed-field">Use one of my ideas <select id="ed-title-idea"></select></label>
+            <label class="ed-field">Size <input id="ed-title-size" type="range" min="0.5" max="1.4" step="0.02"></label>
+            <p class="ed-label">Show for</p>
+            <div class="ed-choices">
+              <button id="ed-title-short" type="button">3 seconds</button>
+              <button id="ed-title-whole" type="button">Whole video</button>
+            </div>
+            <p class="ed-info ed-tip">Drag the title on your video to move it. Drag its bar under the strip to change when it shows.</p>
+            <button id="ed-title-done" class="ed-main-btn" type="button">Done</button>
+            <button id="ed-title-delete" class="ed-soft-btn" type="button">Delete this title</button>
+          </div>
+        </div>
+
+        <!-- Captions: AI writes down what you say -->
+        <div class="ed-glass ed-panel" id="ed-panel-captions" hidden>
+          <h3>Captions</h3>
+          <button id="ed-cap-write" class="ed-main-btn" type="button">Write them from my voice</button>
+          <p id="ed-cap-message" class="ed-message" role="status"></p>
+          <p class="ed-label ed-step">Font</p>
+          <div id="ed-cap-fonts" class="ed-choices ed-fonts"></div>
+          <p class="ed-label ed-step">Size</p>
+          <div id="ed-cap-size" class="ed-choices">
+            <button type="button" data-size="0.8">Small</button>
+            <button type="button" data-size="1">Medium</button>
+            <button type="button" data-size="1.25">Large</button>
+          </div>
+          <label class="ed-check"><input id="ed-cap-show" type="checkbox"> Show captions on my video</label>
+          <div id="ed-cap-list"></div>
         </div>
 
         <!-- Cut: split a clip in two, delete a piece, or undo -->
@@ -295,7 +333,11 @@
       <!-- BOTTOM: play button and the strip of clips. Click the strip to jump to that moment. -->
       <div class="ed-glass ed-bar">
         <button id="ed-play" type="button" aria-label="Play" disabled></button>
-        <div id="ed-strip"></div>
+        <div class="ed-tracks">
+          <div id="ed-strip"></div>
+          <!-- One bar for each title, showing when it's on screen -->
+          <div id="ed-lane" hidden></div>
+        </div>
         <span id="ed-time">0:00 / 0:00</span>
       </div>
     </section>
@@ -367,6 +409,7 @@
 
   <!-- Load the behavior (JavaScript) last, after the page exists -->
   <script src="app.js"></script>
+  <script src="editor-text.js"></script>
   <script src="editor.js"></script>
 </body>
 </html>

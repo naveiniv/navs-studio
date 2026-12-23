@@ -24,6 +24,7 @@ const edPlayhead = make("div", "ed-playhead");
 let edClips = [];       // every clip, in the order they play
 let edCurrent = 0;      // which clip we are watching (0 is the first one)
 let edPlaying = false;
+let edSaving = null;    // filled in while your video is being saved (see editor-save.js)
 
 // 75 seconds -> "1:15"
 function edFormat(seconds) {
@@ -194,7 +195,7 @@ function edPlay() {
   if (!edClips.length) return;
   // If we're at the very end, start again from the beginning
   const last = edClips.length - 1;
-  if (edCurrent === last && edClips[last].video.currentTime >= edClips[last].end - 0.05) {
+  if (!edSaving && edCurrent === last && edClips[last].video.currentTime >= edClips[last].end - 0.05) {
     edCurrent = 0;
     edClips[0].video.currentTime = edClips[0].start;
     edRender();
@@ -209,7 +210,9 @@ function edPlay() {
 function edStartVideo() {
   edClips[edCurrent].video.play().catch((error) => {
     // "AbortError" only means we paused before it got going, which is fine
-    if (error.name !== "AbortError") edPause();
+    if (error.name === "AbortError") return;
+    edPause();
+    if (edSaving) edSaveStop("One of your clips wouldn't play.");
   });
   const next = edClips[edCurrent + 1];
   if (next) next.video.currentTime = next.start;
@@ -228,6 +231,7 @@ function edTick() {
   if (clip.video.ended || clip.video.currentTime >= clip.end) {
     if (edCurrent === edClips.length - 1) {
       edPause();
+      if (edSaving) edSaveStop(); // that was the last clip, so the recording is done
     } else {
       clip.video.pause();
       edCurrent++;
@@ -239,6 +243,7 @@ function edTick() {
     }
   }
   edDraw();
+  if (edSaving) edSaveProgress();
   requestAnimationFrame(edTick);
 }
 
@@ -315,7 +320,7 @@ document.getElementById("ed-auto-undo").addEventListener("click", () => {
 document.addEventListener("keydown", (event) => {
   const typing = event.target.closest("input, textarea");
   const editorOpen = document.getElementById("editor").classList.contains("active");
-  if (editorOpen && !typing && !event.shiftKey && (event.metaKey || event.ctrlKey) && event.key === "z") {
+  if (editorOpen && !edSaving && !typing && !event.shiftKey && (event.metaKey || event.ctrlKey) && event.key === "z") {
     event.preventDefault();
     edUndo();
   }
@@ -420,6 +425,7 @@ function edShowCutInfo() {
   document.getElementById("ed-silence").disabled = !clip || edListening;
   document.getElementById("ed-arrange").disabled = !clip || edListening;
   document.getElementById("ed-cap-write").disabled = !clip || edListening;
+  document.getElementById("ed-save").disabled = !clip || edListening;
 }
 
 // ---------- Auto edit: cutting out silence ----------

@@ -392,12 +392,12 @@ body {
 }
 /* Cormorant is a fine, old-style serif: a little bigger and lighter reads best */
 h1, h2, h3 { font-weight: 500; }
-.page-title { font-weight: 500; color: var(--sidebar); }
+.page-title { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-size: 77px; line-height: 1; color: var(--sidebar); }
 .eyebrow { color: var(--sage); letter-spacing: 0.2em; font-size: 11px; }
 
 /* Sidebar: the same paper, with a thin line instead of a dark block */
 #sidebar { background: transparent; color: var(--ink); border-right: 1px solid var(--fog); }
-.brand { color: var(--sidebar); font-size: 38px; font-weight: 600; }
+.brand { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; color: var(--sidebar); font-size: 46px; }
 .brand-sub { color: var(--meadow); opacity: 1; letter-spacing: 0.06em; }
 .tab { color: var(--sidebar); font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; font-weight: 500; border-radius: 4px; }
 .tab:hover { background: rgba(201, 154, 158, 0.18); }

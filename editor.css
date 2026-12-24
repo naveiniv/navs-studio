@@ -29,7 +29,7 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 
 /* Left: picture buttons */
 .ed-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.ed-left .page-title { font-size: 54px; white-space: nowrap; }
+.ed-left .page-title { font-size: 60px; white-space: nowrap; }
 .ed-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 20px; }
 .ed-tool { border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
            font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; font-weight: 600; color: var(--sidebar); }

@@ -205,7 +205,8 @@ Object.values(ED_STYLES).forEach(({ sticker }) => {
   if (!sticker) return;
   const picture = new Image();
   picture.src = sticker.src;
-  picture.addEventListener("load", edFontsReady);
+  // While the page is still opening, the drawing happens at the end anyway (see edFontsReady)
+  picture.addEventListener("load", () => { if (document.readyState === "complete") edFontsReady(); });
   edStickers[sticker.src] = picture;
 });
 

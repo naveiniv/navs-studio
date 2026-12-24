@@ -1312,6 +1312,7 @@ function saveTokens(tokens) {
     ...tiktokAuth,
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token,
+    scope: tokens.scope, // what TikTok lets us do, e.g. "user.info.basic,video.list"
     expires_at: Date.now() + tokens.expires_in * 1000, // expires_in is in seconds; Date.now() is in milliseconds
   };
   localStorage.setItem("tiktokAuth", JSON.stringify(tiktokAuth));
@@ -1320,6 +1321,19 @@ function saveTokens(tokens) {
 function showTikTokStatus(text) {
   tiktokButton.textContent = tiktokAuth ? "Disconnect" : "Connect TikTok";
   tiktokStatus.textContent = text || "";
+}
+
+// Pass expired? Get a fresh one (no login needed). Answers false if you have to connect again.
+async function freshenTikTokPass() {
+  if (Date.now() < tiktokAuth.expires_at - 60000) return true;
+  const tokens = await askServer("/refresh", { refresh_token: tiktokAuth.refresh_token });
+  if (!tokens.access_token) {
+    tiktokAuth = null;
+    localStorage.removeItem("tiktokAuth");
+    return false;
+  }
+  saveTokens(tokens);
+  return true;
 }
 
 // STEP 1: click Connect -> go to TikTok's login page
@@ -1339,7 +1353,10 @@ async function finishTikTokLogin() {
   window.history.replaceState({}, "", window.location.pathname); // tidy the address bar
   document.querySelector('[data-tab="growth"]').click();          // jump to the Growth tab
 
-  if (params.get("state") !== sessionStorage.getItem("tiktokState")) {
+  // The video editor logs in from a small extra window (see editor-tiktok.js), so its word is kept somewhere both windows can see
+  const fromEditor = params.get("state") === localStorage.getItem("tiktokDraftState");
+  localStorage.removeItem("tiktokDraftState"); // each word only works once
+  if (!fromEditor && params.get("state") !== sessionStorage.getItem("tiktokState")) {
     showTikTokStatus("Login didn't match. Try again.");
     return;
   }
@@ -1349,6 +1366,7 @@ async function finishTikTokLogin() {
     return;
   }
   saveTokens(tokens);
+  if (fromEditor) window.close(); // the editor's window notices the new pass by itself
   await syncTikTok();
 }
 
@@ -1357,16 +1375,7 @@ async function syncTikTok() {
   if (!tiktokAuth) return showTikTokStatus();
   showTikTokStatus("Syncing...");
 
-  // Pass expired? Get a fresh one first (no login needed)
-  if (Date.now() > tiktokAuth.expires_at - 60000) {
-    const tokens = await askServer("/refresh", { refresh_token: tiktokAuth.refresh_token });
-    if (!tokens.access_token) {
-      tiktokAuth = null;
-      localStorage.removeItem("tiktokAuth");
-      return showTikTokStatus("Please connect again.");
-    }
-    saveTokens(tokens);
-  }
+  if (!(await freshenTikTokPass())) return showTikTokStatus("Please connect again.");
 
   const stats = await askServer("/stats", { access_token: tiktokAuth.access_token });
   if (!stats.user) return showTikTokStatus("Couldn't load stats right now.");

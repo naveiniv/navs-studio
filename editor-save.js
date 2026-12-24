@@ -5,7 +5,8 @@
 // - The canvas already shows the finished picture: your clips with the titles and captions on top.
 // - The browser has a built-in recorder. We play your video once from start to end,
 //   and record the canvas (the picture) together with the sound of your clips.
-// - That's why saving takes as long as the video itself. It all happens on your laptop.
+// - That's why recording takes as long as the video itself. It all happens on your laptop.
+// - So first we try a faster way, in editor-fast-save.js. This file does the recording if that one can't.
 
 const edSaveBtn = document.getElementById("ed-save");
 const edSaveBox = document.getElementById("ed-save-box");
@@ -62,8 +63,19 @@ async function edSave() {
   edSaveBox.showModal(); // while this box is open, nothing behind it can be clicked
 
   try {
-    await edSetUpMixer();
     await document.fonts.ready;
+    edShowSaving("Saving your video", "Keep this tab open.");
+    try {
+      const file = await edFastSave(saving);
+      if (file) edGiveFile(file);
+      return;
+    } catch (error) {
+      if (saving.cancelled || error.name === "SecurityError") throw error;
+      console.warn("Recording it instead:", error);
+      edSaveBar.value = 0;
+    }
+
+    await edSetUpMixer();
     // Go to the very beginning, and wait until that first frame is really there
     edCurrent = 0;
     edRender();

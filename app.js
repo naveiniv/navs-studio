@@ -157,6 +157,12 @@ const corkboard = document.getElementById("corkboard");
 const boardItems = document.getElementById("board-items");
 let pins = JSON.parse(localStorage.getItem("board")) || [];
 
+// The stickers used to be .png files. Now they're .webp, which look the same but are 7 times smaller.
+// Stickers already on your board still point at the old files, so fix those.
+pins.forEach((pin) => {
+  if (pin.type === "sticker") pin.src = pin.src.replace(/^(assets\/stickers\/.+)\.png$/, "$1.webp");
+});
+
 // Move over sticky notes from the earlier version (if any)
 const oldNotes = JSON.parse(localStorage.getItem("notes")) || [];
 oldNotes.forEach((note) => pins.push(newPin({ type: "note", text: note.text, color: note.color })));
@@ -377,7 +383,7 @@ document.getElementById("photo-input").addEventListener("change", (event) => {
 // The sticker pictures live in the assets/stickers folder
 const STICKERS = ["butterfly-pink", "dragonfly-pink", "flowers", "moth", "butterfly-green", "dragonfly-floral", "butterfly-gold", "bunny-matcha", "strawberry-fawn",
   "cute-strawberries", "cute-bouquet", "cute-film", "cute-drink", "cute-letters", "cute-sandals", "cute-camera", "cute-keys", "cute-pen"];
-const stickerFile = (name) => "assets/stickers/" + name + ".png";
+const stickerFile = (name) => "assets/stickers/" + name + ".webp";
 
 // The very first time, scatter the stickers around the edges of the board
 if (!localStorage.getItem("stickersPlaced")) {

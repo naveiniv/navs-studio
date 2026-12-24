@@ -30,7 +30,7 @@ const ED_STYLES = {
     name: "Bouquet",
     fields: { "Your words": "taking my parents to eat Italian" },
     blocks: [["Your words", '400 {} "Abril Fatface"', 128, "#F9E4DF", { width: 700 }]],
-    sticker: { src: "assets/stickers/cute-bouquet.png", width: 220, tilt: 14 },
+    sticker: { src: "assets/stickers/cute-bouquet.webp", width: 220, tilt: 14 },
   },
   swap: {
     name: "Swap",
@@ -301,7 +301,8 @@ function edWordAt(caption, n) {
 
 // editor.js calls this right after drawing the video frame.
 // "time" is seconds into the whole video, "clip" is the clip playing now.
-function edDrawText(time, clip) {
+// time: how far into the whole video. now: how far into the clip's own file.
+function edDrawText(time, clip, now = clip.video.currentTime) {
   const total = edTotal();
   for (const extra of edInLayers()) {
     const { start, end } = edTimes(extra, total);
@@ -328,7 +329,6 @@ function edDrawText(time, clip) {
     }
   }
   if (edCaptionLook.show) {
-    const now = clip.video.currentTime;
     const caption = edCaptions.find((c) => c.clip === clip && now >= c.start && now < c.end);
     edCaptionHeight = caption ? edDrawCaption(edPen, caption, now) : 0;
     edMarkCaption(caption);

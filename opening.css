@@ -8,7 +8,7 @@
 #opening:not(.ready) * { animation-play-state: paused !important; }
 
 /* The painting behind the flowers, with a cream veil so your name is easy to read */
-.opening-sky { position: absolute; inset: -20px; background: linear-gradient(rgba(250, 245, 238, 0.5), rgba(250, 245, 238, 0.5)), url("assets/photos/growth-bg.jpg") center / cover; }
+.opening-sky { position: absolute; inset: -20px; background: linear-gradient(rgba(250, 245, 238, 0.5), rgba(250, 245, 238, 0.5)), url("assets/photos/growth-bg.webp") center / cover; }
 
 /* Follow the mouse: movement.js changes --look-x and --look-y (from -1 to 1), and these lines turn them into pixels */
 #opening { --look-x: 0; --look-y: 0; }

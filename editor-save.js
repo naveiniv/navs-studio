@@ -13,6 +13,7 @@ const edSaveTitle = document.getElementById("ed-save-title");
 const edSaveText = document.getElementById("ed-save-text");
 const edSaveBar = document.getElementById("ed-save-bar");
 const edSaveLink = document.getElementById("ed-save-link");
+const edSendBtn = document.getElementById("ed-send"); // "Send to TikTok", see editor-tiktok.js
 const edSaveClose = document.getElementById("ed-save-close");
 
 // The kinds of file we'd like, best first. TikTok likes MP4 the most.
@@ -129,15 +130,19 @@ document.addEventListener("visibilitychange", edSaveTabChanged);
 
 // ---------- The box that shows how it's going ----------
 
+let edSavedFile = null; // the last video you saved, ready to send to TikTok
+
 function edShowSaving(title, text, button = "Cancel") {
   edSaveTitle.textContent = title;
   edSaveText.textContent = text;
   edSaveClose.textContent = button;
   edSaveBar.hidden = button !== "Cancel";
   edSaveLink.hidden = true;
+  edSendBtn.hidden = true;
 }
 
 function edGiveFile(file) {
+  edSavedFile = file;
   const now = new Date();
   const two = (number) => String(number).padStart(2, "0");
   const day = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join("-");
@@ -150,6 +155,7 @@ function edGiveFile(file) {
   edShowSaving("Your video is saved", "It's in your Downloads folder (" + size + ")." +
     (isMp4 ? "" : " This browser can only make WebM files. Use Chrome or Safari to get an MP4."), "Done");
   edSaveLink.hidden = false;
+  edSendBtn.hidden = false;
   edSaveLink.click(); // starts the download
 }
 
@@ -164,6 +170,7 @@ function edCloseSaving() {
     edSaving.cancelled = true;
     if (edSaving.recorder) edSaveStop();
   }
+  edStopSending();
   edSaveBox.close();
 }
 edSaveBtn.addEventListener("click", edSave);

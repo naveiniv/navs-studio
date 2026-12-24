@@ -398,6 +398,56 @@ async function arrangeLines(env, lines) {
   };
 }
 
+// ---------------------------------------------------------------------
+// Sending a finished video to TikTok as a draft
+// ---------------------------------------------------------------------
+// It goes in three steps:
+//   1. startDraft: tell TikTok how big the video is. It answers with an address to send it to.
+//   2. sendPart:   pass the video along, one part at a time.
+//   3. draftStatus: ask if TikTok has finished putting it in your inbox.
+// Nothing gets posted from here. You finish and post it in the TikTok app.
+const PART_SIZE = 10000000; // 10 MB. TikTok wants parts between 5 and 64 MB.
+
+async function askTikTok(address, accessToken, data) {
+  const response = await fetch("https://open.tiktokapis.com" + address, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify(data),
+  });
+  const answer = await response.json();
+  // TikTok always sends an "error" part, even when all is well. Then its code is "ok".
+  if (answer.error && answer.error.code !== "ok") return { error: answer.error.code, message: answer.error.message };
+  return answer.data;
+}
+
+async function startDraft(accessToken, size) {
+  // Whatever is left over goes into the last part, so we round down
+  const parts = Math.max(1, Math.floor(size / PART_SIZE));
+  const partSize = parts === 1 ? size : PART_SIZE;
+  const answer = await askTikTok("/v2/post/publish/inbox/video/init/", accessToken, {
+    source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: partSize, total_chunk_count: parts },
+  });
+  return { ...answer, parts, part_size: partSize };
+}
+
+async function sendPart(request, params) {
+  const address = new URL(params.get("to"));
+  // Only ever pass videos on to TikTok, never to some other website
+  if (address.protocol !== "https:" || !address.hostname.endsWith(".tiktokapis.com")) return reply({ error: "That isn't a TikTok address" }, 400);
+  const part = await request.arrayBuffer();
+  const first = Number(params.get("first"));
+  const response = await fetch(address, {
+    method: "PUT",
+    headers: {
+      "Content-Type": request.headers.get("Content-Type"),
+      "Content-Range": `bytes ${first}-${first + part.byteLength - 1}/${Number(params.get("size"))}`, // which piece of the video this is
+    },
+    body: part,
+  });
+  if (!response.ok) return reply({ error: "upload", message: "TikTok answered " + response.status }, 502);
+  return reply({ ok: true });
+}
+
 export default {
   // Cloudflare runs this function every time someone visits the server's address
   async fetch(request, env) {
@@ -405,7 +455,17 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (request.method !== "POST") return reply({ error: "Use POST" }, 405);
 
-    const path = new URL(request.url).pathname; // e.g. "/token"
+    const { pathname: path, searchParams } = new URL(request.url); // e.g. "/token"
+
+    // Video editor: one part of a video. This one is a piece of video instead of JSON, so it goes first.
+    if (path === "/draft-part") {
+      try {
+        return await sendPart(request, searchParams);
+      } catch (error) {
+        return reply({ error: "upload", message: String(error).slice(0, 200) }, 500);
+      }
+    }
+
     const body = await request.json().catch(() => ({}));
 
     // Step 1 of logging in: build the address of TikTok's login page.
@@ -414,7 +474,8 @@ export default {
       const params = new URLSearchParams({
         client_key: env.TIKTOK_CLIENT_KEY,
         response_type: "code",
-        scope: "user.info.basic,user.info.stats,video.list",
+        // "video.upload" lets us send drafts. We only ask for it when you use Send to TikTok.
+        scope: "user.info.basic,user.info.stats,video.list" + (body.drafts ? ",video.upload" : ""),
         redirect_uri: REDIRECT_URI,
         state: body.state,
       });
@@ -435,6 +496,15 @@ export default {
     // Fetch your follower count and video stats
     if (path === "/stats") {
       return reply(await getStats(body.access_token));
+    }
+
+    // Video editor: start sending a draft, and check on it afterwards
+    if (path === "/draft-start") {
+      if (!Number.isInteger(body.size) || body.size < 1) return reply({ error: "Send the size of the video" }, 400);
+      return reply(await startDraft(body.access_token, body.size));
+    }
+    if (path === "/draft-status") {
+      return reply(await askTikTok("/v2/post/publish/status/fetch/", body.access_token, { publish_id: body.publish_id }));
     }
 
     // Read the on-screen text of one video cover

@@ -1,0 +1,42 @@
+/* ---------- Opening scene: the garden ----------
+   The movement is all done here with CSS animations.
+   opening.js only says when to start ("ready") and when to open ("open"). */
+
+.came-in #opening { display: none; }
+#opening { position: fixed; inset: 0; z-index: 100; overflow: hidden; outline: none; }
+/* Everything waits until the pictures and fonts have loaded */
+#opening:not(.ready) * { animation-play-state: paused !important; }
+
+/* The painting behind the flowers, with a cream veil so your name is easy to read */
+.opening-sky { position: absolute; inset: 0; background: linear-gradient(rgba(250, 245, 238, 0.5), rgba(250, 245, 238, 0.5)), url("assets/photos/growth-bg.jpg") center / cover; }
+
+/* The outside box grows and leaves. The picture inside it leans and sways. */
+.flower { position: absolute; left: var(--x); bottom: var(--y); width: var(--size); transform-origin: 50% 100%; animation: grow 1.9s var(--wait) cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.flower img { display: block; width: 100%; transform-origin: 50% 100%; rotate: var(--tilt); animation: sway 5s calc(var(--wait) * -4) ease-in-out infinite alternate; }
+.flower .flip { scale: -1 1; }
+@keyframes grow { from { translate: 0 90%; scale: 0.35; opacity: 0; } 25% { opacity: 1; } }
+@keyframes sway { from { rotate: calc(var(--tilt) - 1.3deg); } to { rotate: calc(var(--tilt) + 1.3deg); } }
+
+.opening-words { position: absolute; inset: 20vh 0 auto; text-align: center; color: var(--sidebar); }
+.opening-words p { margin: 0; }
+#opening-name { font-family: "Pinyon Script", cursive; font-size: min(10.4vw, 24vh); line-height: 1; white-space: nowrap; animation: write 1.5s 0.9s ease-in-out both; }
+.opening-line { padding-top: 10px; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500; font-size: max(20px, 2.1vw); animation: rise 0.8s 1.9s ease-out both; }
+#come-in { margin-top: 28px; padding: 15px 34px; border: none; border-radius: 999px; background: var(--sidebar); color: #fff; font-size: 17px; font-weight: 500; animation: rise 0.8s 2.3s ease-out both; }
+#come-in:hover { filter: brightness(1.15); }
+/* Uncover your name from left to right, as if it's being written. The minus numbers leave room for the curly letters. */
+@keyframes write { from { clip-path: inset(-20% 100% -30% -10%); } to { clip-path: inset(-20% -10% -30% -10%); } }
+@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+
+/* "Come in": your name fades, the flowers part like curtains, and the painting melts into your board */
+#opening.open { pointer-events: none; }
+#opening.open .flower { animation: part 1.3s cubic-bezier(0.7, 0, 0.3, 1) both; }
+#opening.open .opening-words { animation: fade 0.5s both; }
+#opening.open .opening-sky { animation: fade 0.9s 0.3s both; }
+@keyframes part { to { translate: calc(var(--away) * 66vw) 8vw; rotate: calc(var(--away) * 14deg); } }
+@keyframes fade { to { opacity: 0; } }
+
+/* Some people get dizzy from movement and turn it off on their computer. They get a simple fade. */
+@media (prefers-reduced-motion: reduce) {
+  #opening .flower, #opening .flower img, #opening .opening-words > * { animation: none; }
+  #opening.open .flower { animation: fade 0.5s both; }
+}

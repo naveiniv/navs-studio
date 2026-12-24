@@ -11,8 +11,35 @@
   <link rel="stylesheet" href="style.css">
   <!-- The video editor has its own look file, so style.css doesn't get even longer -->
   <link rel="stylesheet" href="editor.css">
+  <!-- The flowers you see when you first arrive -->
+  <link rel="stylesheet" href="opening.css">
+  <!-- Been here already in this tab, or just back from logging in to TikTok? Then skip the opening.
+       This runs before the page is drawn, so the flowers don't flash up for a moment. -->
+  <script>
+    if (sessionStorage.getItem("cameIn") || location.search.includes("code=")) document.documentElement.classList.add("came-in");
+  </script>
 </head>
 <body>
+  <!-- OPENING SCENE: flowers grow around your app's name, then part to show your board.
+       Every flower is the same picture. The numbers make each one look different:
+       x and y: where it stands · size: how wide · tilt: how far it leans · wait: when it starts growing · away: which side it leaves to
+       (vw means "percent of the window's width", so it fits any screen) -->
+  <div id="opening" role="dialog" aria-modal="true" aria-labelledby="opening-name">
+    <div class="opening-sky"></div>
+    <div class="flower" style="--x: -21vw; --y: 17vw; --size: 30vw; --tilt: 58deg; --wait: 0.5s; --away: -1"><img class="flip" src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="flower" style="--x: 91vw; --y: 17vw; --size: 30vw; --tilt: -58deg; --wait: 0.65s; --away: 1"><img src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="flower" style="--x: -13vw; --y: -4vw; --size: 39vw; --tilt: 14deg; --wait: 0.15s; --away: -1"><img src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="flower" style="--x: 74vw; --y: -4vw; --size: 39vw; --tilt: -14deg; --wait: 0.3s; --away: 1"><img class="flip" src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="flower" style="--x: 9vw; --y: -17vw; --size: 35vw; --tilt: 6deg; --wait: 0.55s; --away: -1"><img class="flip" src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="flower" style="--x: 56vw; --y: -17vw; --size: 35vw; --tilt: -6deg; --wait: 0.7s; --away: 1"><img src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="flower" style="--x: 32vw; --y: -19vw; --size: 36vw; --tilt: 0deg; --wait: 0.95s; --away: 1"><img src="assets/photos/opening-flowers.webp" alt=""></div>
+    <div class="opening-words">
+      <p id="opening-name">Nav's Studio</p>
+      <p class="opening-line">where my ideas grow</p>
+      <button id="come-in" type="button">Come in</button>
+    </div>
+  </div>
+
   <!-- SIDEBAR: the green menu on the left -->
   <header id="sidebar">
     <h1 class="brand">Nav's<br>Studio</h1>
@@ -451,6 +478,7 @@
   </aside>
 
   <!-- Load the behavior (JavaScript) last, after the page exists -->
+  <script src="opening.js"></script>
   <script src="app.js"></script>
   <script src="editor-text.js"></script>
   <script src="editor-storage.js"></script>

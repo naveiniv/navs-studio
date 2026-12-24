@@ -258,6 +258,8 @@
           <input id="ed-files" type="file" accept="video/*" multiple hidden>
           <p id="ed-message" class="ed-message" role="status"></p>
           <ol id="ed-list"></ol>
+          <button id="ed-new" class="ed-soft-btn" type="button" hidden>Start a new video</button>
+          <p id="ed-kept" class="ed-message ed-kept"></p>
         </div>
 
         <!-- Titles: pick a style, then type your words -->
@@ -451,6 +453,7 @@
   <!-- Load the behavior (JavaScript) last, after the page exists -->
   <script src="app.js"></script>
   <script src="editor-text.js"></script>
+  <script src="editor-storage.js"></script>
   <script src="editor-pictures.js"></script>
   <script src="editor.js"></script>
   <script src="editor-save.js"></script>

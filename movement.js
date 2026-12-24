@@ -176,7 +176,7 @@ function followMouse(event) {
 
 function addChaser(color, i) {
   const butterfly = make("img", "chaser");
-  butterfly.src = "assets/stickers/pile-" + color + "-butterfly.png";
+  butterfly.src = "assets/stickers/pile-" + color + "-butterfly.webp";
   butterfly.alt = "";
   opening.appendChild(butterfly);
   gsap.set(butterfly, { x: i ? window.innerWidth + 100 : -200, y: window.innerHeight * 0.3 }); // they fly in from the sides

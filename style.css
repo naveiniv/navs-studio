@@ -476,7 +476,7 @@ h1, h2, h3 { font-weight: 500; }
 /* A pressed butterfly resting on the corner of the Growth page */
 .mag-hero { position: relative; }
 .mag-hero::after { content: ""; position: absolute; right: 150px; top: -10px; width: 80px; height: 80px; pointer-events: none;
-                   background: url("assets/stickers/butterfly-pink.png") center / contain no-repeat; transform: rotate(14deg); }
+                   background: url("assets/stickers/butterfly-pink.webp") center / contain no-repeat; transform: rotate(14deg); }
 
 /* =====================================================================
    FLORAL BACKGROUND: the painted flower field behind the whole app.
@@ -484,7 +484,7 @@ h1, h2, h3 { font-weight: 500; }
    ===================================================================== */
 body {
   background: linear-gradient(rgba(244, 238, 230, 0.55), rgba(244, 238, 230, 0.55)),
-              url("assets/photos/growth-bg.jpg") center / cover fixed;
+              url("assets/photos/growth-bg.webp") center / cover fixed;
 }
 main, .panel { background: transparent; }
 
@@ -493,9 +493,9 @@ main, .panel { background: transparent; }
 body::before, body::after { content: ""; pointer-events: none; z-index: 2; background-repeat: no-repeat; background-size: contain;
                                           filter: drop-shadow(0 4px 6px rgba(74, 58, 64, 0.18)); }
 body::before { position: fixed; left: 206px; bottom: -18px; width: 120px; height: 172px; transform: rotate(-12deg);
-               background-image: url("assets/stickers/cute-bouquet.png"); }
+               background-image: url("assets/stickers/cute-bouquet.webp"); }
 body::after { position: fixed; right: 10px; bottom: 8px; width: 120px; height: 120px; transform: rotate(8deg);
-              background-image: url("assets/stickers/cute-strawberries.png"); }
+              background-image: url("assets/stickers/cute-strawberries.webp"); }
 main { position: relative; z-index: 1; }
 #sidebar { z-index: 1; }
 
@@ -507,8 +507,8 @@ main { position: relative; z-index: 1; }
 .board-frame { position: relative; }
 .board-frame::before, .board-frame::after { content: ""; position: absolute; z-index: 3; pointer-events: none; background-repeat: no-repeat;
                                             background-size: contain; filter: drop-shadow(0 3px 4px rgba(60, 35, 15, 0.2)); }
-.board-frame::before { top: -34px; left: -34px; width: 270px; height: 281px; background-image: url("assets/stickers/vine-corner-top.png"); }
-.board-frame::after { bottom: -34px; right: -34px; width: 231px; height: 281px; background-image: url("assets/stickers/vine-corner-bottom.png"); }
+.board-frame::before { top: -34px; left: -34px; width: 270px; height: 281px; background-image: url("assets/stickers/vine-corner-top.webp"); }
+.board-frame::after { bottom: -34px; right: -34px; width: 231px; height: 281px; background-image: url("assets/stickers/vine-corner-bottom.webp"); }
 
 /* The sticker pile at the bottom of Growth. Each sticker has its own spot and tilt (--tilt).
    Hover over one and it plays the "wiggle" animation: it lifts, grows a little and rocks side to side. */

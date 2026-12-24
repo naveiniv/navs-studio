@@ -6,7 +6,7 @@
 body:has(#editor.active) {
   grid-template-columns: 92px 1fr;
   background: linear-gradient(rgba(244, 238, 230, 0.15), rgba(244, 238, 230, 0.15)),
-              url("assets/photos/growth-bg.jpg") center / cover fixed;
+              url("assets/photos/growth-bg.webp") center / cover fixed;
 }
 body:has(#editor.active)::before, body:has(#editor.active)::after { display: none; }
 body:has(#editor.active) main { padding: 22px 32px 22px 16px; }
@@ -47,6 +47,18 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-vine { position: absolute; width: 46%; pointer-events: none; }
 .ed-vine-top { top: -34px; left: -42px; }
 .ed-vine-bottom { bottom: -34px; right: -42px; }
+
+/* TikTok view: the fake buttons only show while the button beside your video is on */
+#ed-tiktok { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: #fff; font-family: "DM Sans", sans-serif; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+#ed-tiktok .line { fill: none; stroke: #fff; stroke-width: 7; }
+.tiktok-view #ed-tiktok { display: block; }
+.tiktok-view .ed-vine { display: none; }
+#ed-view { position: absolute; left: calc(100% + 14px); top: 0; width: 74px; padding: 10px 6px; border: none; border-radius: 20px; font-size: 14px; font-weight: 500; line-height: 1.25;
+           background: rgba(255, 253, 249, 0.92); color: var(--sidebar); }
+#ed-view[aria-pressed="true"] { background: var(--sidebar); color: #fff; }
+.ed-covered { margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; background: var(--berry); color: var(--sidebar); font-size: 14px; line-height: 1.4; }
+#ed-caption-covered { margin: 14px 0 0; }
+.ed-covered button { border: none; background: none; padding: 0; color: inherit; font-weight: 700; text-decoration: underline; }
 
 /* Right: the clips panel */
 /* All the panels share the same spot in the grid (row 1, column 3) */

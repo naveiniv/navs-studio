@@ -156,6 +156,7 @@ function edDraw() {
     edDrawText(edNow(), clip); // titles and captions go on top (see editor-text.js)
   }
   edMovePlayhead();
+  edCheckCovered(); // is TikTok going to cover your words? (see editor-tiktok-view.js)
 }
 
 // How many seconds into the clip we are

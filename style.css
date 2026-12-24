@@ -536,3 +536,10 @@ main { position: relative; z-index: 1; }
 
 /* Let the cork board grow to fill the rest of the window, so there's no empty space under it */
 #corkboard { height: max(560px, calc(100vh - 230px)); }
+
+/* ---------- Movement (see movement.js) ---------- */
+.note { transform-origin: 50% 15px; } /* notes swing from their pin, not from their middle */
+.flying { pointer-events: none; }
+.petals { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; }
+.petals i { position: absolute; left: 0; top: 0; border-radius: 80% 12% 80% 30%; will-change: transform;
+  background-image: radial-gradient(circle at 25% 50%, rgba(255, 255, 255, 0.65), transparent 60%); }

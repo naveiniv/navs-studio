@@ -189,6 +189,7 @@ function removePin(pin) {
 // Build one note or photo
 function makePin(pin) {
   const item = make("div", "board-item");
+  item.pin = pin; // so movement.js can look up which pin this is
   item.style.left = pin.x + "%";
   item.style.top = pin.y + "%";
   item.style.transform = "rotate(" + pin.rot + "deg)";

@@ -8,7 +8,14 @@
 #opening:not(.ready) * { animation-play-state: paused !important; }
 
 /* The painting behind the flowers, with a cream veil so your name is easy to read */
-.opening-sky { position: absolute; inset: 0; background: linear-gradient(rgba(250, 245, 238, 0.5), rgba(250, 245, 238, 0.5)), url("assets/photos/growth-bg.jpg") center / cover; }
+.opening-sky { position: absolute; inset: -20px; background: linear-gradient(rgba(250, 245, 238, 0.5), rgba(250, 245, 238, 0.5)), url("assets/photos/growth-bg.jpg") center / cover; }
+
+/* Follow the mouse: movement.js changes --look-x and --look-y (from -1 to 1), and these lines turn them into pixels */
+#opening { --look-x: 0; --look-y: 0; }
+.flower { transform: translate(calc(var(--look-x) * var(--near) * -1px), calc(var(--look-y) * var(--near) * -0.35px)) rotate(calc(var(--look-x) * var(--near) * -0.035deg)); }
+.opening-sky { transform: translate(calc(var(--look-x) * 14px), calc(var(--look-y) * 8px)); }
+.opening-words { transform: translate(calc(var(--look-x) * 12px), calc(var(--look-y) * 6px)); }
+.chaser { position: absolute; left: 0; top: 0; width: 78px; pointer-events: none; filter: drop-shadow(0 8px 8px rgba(74, 58, 64, 0.25)); }
 
 /* The outside box grows and leaves. The picture inside it leans and sways. */
 .flower { position: absolute; left: var(--x); bottom: var(--y); width: var(--size); transform-origin: 50% 100%; animation: grow 1.9s var(--wait) cubic-bezier(0.2, 0.8, 0.25, 1) both; }

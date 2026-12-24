@@ -12,6 +12,7 @@ function comeIn() {
   opening.classList.add("ready", "open");
   behindOpening.forEach((part) => { part.inert = false; });
   document.removeEventListener("keydown", openingKeys, true);
+  document.dispatchEvent(new Event("camein")); // tell movement.js, so your board drops into place
   setTimeout(() => opening.remove(), 1400); // the flowers are gone by now
 }
 

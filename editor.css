@@ -71,6 +71,7 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 #ed-order small { display: block; font-size: 13px; color: #6F5D64; }
 .ed-message { margin: 10px 4px 0; font-size: 14px; line-height: 1.4; }
 .ed-message:empty { display: none; }
+.ed-kept { font-size: 13px; color: #6F5D64; }
 #ed-list { list-style: none; margin: 14px 0 0; padding: 0; }
 #ed-list:empty { display: none; }
 #ed-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 16px; cursor: pointer; }

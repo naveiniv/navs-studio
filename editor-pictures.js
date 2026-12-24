@@ -5,8 +5,7 @@
 // - When you copy a picture, your laptop keeps a copy on its "clipboard". Pasting hands us that copy,
 //   so we never need to connect to Pinterest.
 // - Every picture also goes on your shelf, so you can use it again in your next video.
-//   The shelf lives in "IndexedDB", a storage space inside your browser that's big enough for pictures.
-//   It stays on this laptop, in this browser.
+//   The shelf stays on this laptop, in this browser (see editor-storage.js).
 
 const edPictureMessage = document.getElementById("ed-picture-message");
 const edPictureFiles = document.getElementById("ed-picture-files");
@@ -17,25 +16,6 @@ let edLastFrame = "polaroid"; // new photos get the frame you picked last
 // ---------- The shelf ----------
 
 let edShelf = []; // [{ id, file, seeThrough }], newest first
-
-// Open the storage space (the first time, this also creates it)
-const edShelfReady = new Promise((resolve, reject) => {
-  const request = indexedDB.open("navs-studio", 1);
-  request.onupgradeneeded = () => request.result.createObjectStore("pictures", { keyPath: "id", autoIncrement: true });
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error);
-});
-
-// Do one thing with the shelf: "add", "delete" or "getAll"
-async function edShelfDo(action, ...details) {
-  const storage = await edShelfReady;
-  return new Promise((resolve, reject) => {
-    const work = storage.transaction("pictures", "readwrite");
-    const request = work.objectStore("pictures")[action](...details);
-    work.oncomplete = () => resolve(request.result); // only say yes once it's really saved
-    work.onerror = work.onabort = () => reject(work.error);
-  });
-}
 
 function edRenderShelf() {
   document.getElementById("ed-shelf-label").hidden = !edShelf.length;
@@ -60,11 +40,11 @@ async function edOffShelf(item) {
   edShelf = edShelf.filter((other) => other !== item);
   edRenderShelf();
   URL.revokeObjectURL(item.address);
-  if (item.id) await edShelfDo("delete", item.id).catch(() => {});
+  if (item.id) await edStore("pictures", "delete", item.id).catch(() => {});
 }
 
 // When the page opens, bring back the pictures from before
-edShelfDo("getAll").then((saved) => {
+edStore("pictures", "getAll").then((saved) => {
   edShelf.push(...saved.reverse());
   edRenderShelf();
 }).catch(() => {}); // no storage here (like a private window), so the shelf just starts empty
@@ -102,7 +82,7 @@ async function edAddPictures(files) {
       continue;
     }
     try {
-      item.id = await edShelfDo("add", item);
+      item.id = await edStore("pictures", "add", item);
     } catch {
       edPictureMessage.textContent = "This picture works now, but there wasn't room to keep it for next time.";
     }
@@ -123,7 +103,7 @@ async function edPutOnVideo(item) {
   edPause();
   edRemember();
   const start = Math.max(0, Math.min(edNow(), edTotal() - 1)); // at the white line
-  const extra = { picture, frame: item.seeThrough ? "none" : edLastFrame, x: 0.5, y: 0.35, size: 1, tilt: 0, start, end: start + 3 };
+  const extra = { id: crypto.randomUUID(), picture, file: item.file, frame: item.seeThrough ? "none" : edLastFrame, x: 0.5, y: 0.35, size: 1, tilt: 0, start, end: start + 3 };
   edExtras.push(extra);
   edPick(extra);
 }

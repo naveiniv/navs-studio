@@ -6,7 +6,7 @@
 // - A "clip" is a piece of a source: play from this second until that second.
 // - What you SEE is the canvas. Many times a second we copy the current video frame onto it.
 //   Later, titles, captions and pictures get drawn on top of that same canvas.
-// - The files never leave your laptop. If you refresh the page, you need to add them again.
+// - The files never leave your laptop. editor-storage.js remembers them, so a refresh doesn't lose your work.
 
 const edCanvas = document.getElementById("ed-canvas");
 const edPen = edCanvas.getContext("2d"); // the "pen" that draws on the canvas
@@ -296,6 +296,7 @@ function edUndo() {
   const before = edHistory.pop();
   if (!before) return;
   edPause();
+  edMessage.textContent = "";
   const watching = edClips[edCurrent];
   edClips = before.clips.map(({ clip, start, end, words }) => {
     if (words) clip.source.words = words; // undo caption fixes, but never forget what the AI heard
@@ -776,6 +777,7 @@ function edRender() {
   edRenderLane();
 
   edEmpty.hidden = edClips.length > 0;
+  document.getElementById("ed-new").hidden = edClips.length === 0;
   edShowPlayButton();
   edShowCutInfo();
   edMovePlayhead();

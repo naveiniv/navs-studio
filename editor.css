@@ -107,8 +107,14 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 #ed-strip.crowded { gap: 2px; }
 #ed-strip.crowded .ed-clip { border-radius: 5px; }
 .ed-clip.trimming { z-index: 2; }
+/* While you drag a clip, it floats above the others and they slide aside */
+.ed-clip { touch-action: none; transition: transform 0.15s; }
+.ed-clip.moving { z-index: 2; transition: none; cursor: grabbing; opacity: 0.9; box-shadow: 0 10px 24px rgba(74, 58, 64, 0.45); }
 .ed-playhead { z-index: 3; position: absolute; top: -8px; bottom: -8px; left: 0; width: 4px; margin-left: -2px; border-radius: 3px; background: #fff;
-               box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); pointer-events: none; }
+               box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); cursor: grab; touch-action: none; }
+/* The round knob on top is where you grab it. It's above the clip, so it never covers a trim handle. */
+.ed-playhead::before { content: ""; position: absolute; top: -9px; left: -6px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+                       box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
 #ed-time { flex: none; width: 92px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
 
 /* ---------- Titles ---------- */

@@ -20,6 +20,7 @@ const edMessage = document.getElementById("ed-message");
 
 // The line that moves along the strip while the video plays
 const edPlayhead = make("div", "ed-playhead");
+edPlayhead.title = "Drag to move through your video";
 
 let edClips = [];       // every clip, in the order they play
 let edCurrent = 0;      // which clip we are watching (0 is the first one)
@@ -169,6 +170,7 @@ function edNow() {
 }
 
 function edMovePlayhead() {
+  if (edScrubbing) return; // your mouse is moving it right now
   const clip = edClips[edCurrent];
   const inside = edInside(clip);
   edTime.textContent = edFormat(edNow()) + " / " + edFormat(edTotal());
@@ -258,15 +260,130 @@ edPlayBtn.addEventListener("click", () => (edPlaying ? edPause() : edPlay()));
 // Stop the sound when you switch to Ideas or Growth
 tabs.forEach((tab) => tab.addEventListener("click", () => { if (tab.dataset.tab !== "editor") edPause(); }));
 
+// Space bar: play or pause
+document.addEventListener("keydown", (event) => {
+  if (event.key !== " " || event.repeat || edSaving || !document.getElementById("editor").classList.contains("active")) return;
+  // Leave the space bar alone while you're typing, or when you got to a button with the Tab key
+  if (event.target.closest("button, a, select, textarea, input:not([type='range'])")) return;
+  event.preventDefault(); // otherwise it scrolls the page
+  if (edPlaying) edPause(); else edPlay();
+});
+// A button you clicked with the mouse stays "picked", and then the space bar would press it again. So let go of it.
+document.getElementById("editor").addEventListener("click", (event) => {
+  if (event.detail > 0) event.target.closest("button, input[type='checkbox']")?.blur(); // detail is 0 when you used the keyboard
+});
+
+// ---------- Scrubbing: drag the white line ----------
+
+let edScrubbing = false;
+
+// Which clip is at this spot on the strip, and how many seconds into it?
+function edSpot(x) {
+  const boxes = [...edStrip.querySelectorAll(".ed-clip")];
+  let index = boxes.findIndex((box) => x <= box.offsetLeft + box.offsetWidth);
+  if (index === -1) index = boxes.length - 1; // past the end means the last clip
+  const along = (x - boxes[index].offsetLeft) / boxes[index].offsetWidth; // 0 is its left edge, 1 is its right edge
+  return { index, seconds: Math.min(Math.max(along, 0), 1) * edLength(edClips[index]) };
+}
+
+edPlayhead.addEventListener("click", (event) => event.stopPropagation());
+edPlayhead.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  const wasPlaying = edPlaying;
+  edPause();
+  edScrubbing = true;
+  let wanted = null; // where you want to be, while the video is still catching up
+
+  const show = () => {
+    const clip = edClips[edCurrent];
+    // Videos need a moment to jump. Only ask for the next jump once the last one is done.
+    if (wanted === null || clip.video.seeking) return;
+    clip.video.currentTime = wanted;
+    wanted = null;
+    clip.video.addEventListener("seeked", show, { once: true });
+  };
+  const drag = (move) => {
+    const strip = edStrip.getBoundingClientRect();
+    const boxes = edStrip.querySelectorAll(".ed-clip");
+    const end = boxes[boxes.length - 1].offsetLeft + boxes[boxes.length - 1].offsetWidth;
+    const x = Math.min(Math.max(move.clientX - strip.left, 0), end);
+    const { index, seconds } = edSpot(x);
+    if (index !== edCurrent) {
+      edCurrent = index;
+      edRender();
+    }
+    // Stop a tiny bit before the end, so you see the clip's last frame instead of the one after it
+    wanted = edClips[index].start + Math.min(seconds, edLength(edClips[index]) - 0.03);
+    edPlayhead.style.left = x + "px";
+    const before = edClips.slice(0, index).reduce((sum, clip) => sum + edLength(clip), 0);
+    edTime.textContent = edFormat(before + seconds) + " / " + edFormat(edTotal());
+    show();
+  };
+  const drop = () => {
+    document.removeEventListener("pointermove", drag);
+    document.removeEventListener("pointerup", drop);
+    document.removeEventListener("pointercancel", drop);
+    edScrubbing = false;
+    if (wanted !== null) edClips[edCurrent].video.currentTime = wanted; // the last jump, if it was still waiting
+    wanted = null;
+    edDraw();
+    if (wasPlaying) edPlay();
+  };
+  document.addEventListener("pointermove", drag);
+  document.addEventListener("pointerup", drop);
+  document.addEventListener("pointercancel", drop);
+});
+
 // ---------- Changing the order, removing ----------
 
 function edMove(index, step) {
   edRemember();
   const watching = edClips[edCurrent];
   const [clip] = edClips.splice(index, 1); // take it out...
-  edClips.splice(index + step, 0, clip);   // ...and put it back one place over
+  edClips.splice(index + step, 0, clip);   // ...and put it back somewhere else
   edCurrent = edClips.indexOf(watching);   // keep watching the same clip
   edRender();
+}
+
+// Drag a clip along the strip to move it. The others slide out of the way to show where it will land.
+function edDragClip(event, index, box) {
+  if (event.button !== 0 || edClips.length < 2) return;
+  const boxes = [...edStrip.querySelectorAll(".ed-clip")];
+  const places = boxes.map((b) => ({ left: b.offsetLeft, width: b.offsetWidth }));
+  const gap = places[1].left - places[0].left - places[0].width;
+  const middle = places[index].left + places[index].width / 2;
+  let to = index;
+  let moved = false;
+  const drag = (move) => {
+    const shift = move.clientX - event.clientX;
+    if (!moved && Math.abs(shift) < 6) return; // just a click so far
+    if (!moved) edPause();
+    moved = true;
+    box.classList.add("moving");
+    box.style.transform = `translateX(${shift}px)`;
+    // It lands after every clip whose middle it has passed
+    to = places.filter((place, i) => i !== index && place.left + place.width / 2 < middle + shift).length;
+    boxes.forEach((other, i) => {
+      if (i === index) return;
+      const step = i > index && i <= to ? -1 : i < index && i >= to ? 1 : 0;
+      other.style.transform = step ? `translateX(${step * (places[index].width + gap)}px)` : "";
+    });
+  };
+  const drop = (up) => {
+    document.removeEventListener("pointermove", drag);
+    document.removeEventListener("pointerup", drop);
+    document.removeEventListener("pointercancel", drop);
+    if (!moved) return;
+    // Letting go also counts as a click. Ignore that one, so the video doesn't jump.
+    const ignore = (click) => click.stopPropagation();
+    document.addEventListener("click", ignore, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", ignore, { capture: true }));
+    if (to !== index && up.type === "pointerup") edMove(index, to - index);
+    else edRender(); // put everything back
+  };
+  document.addEventListener("pointermove", drag);
+  document.addEventListener("pointerup", drop);
+  document.addEventListener("pointercancel", drop);
 }
 
 function edRemove(index) {
@@ -336,6 +453,7 @@ function edMakeHandle(clip, box, side) {
   handle.addEventListener("click", (event) => event.stopPropagation()); // letting go isn't a click on the clip
   handle.addEventListener("pointerdown", (event) => {
     event.preventDefault();
+    event.stopPropagation(); // trim the clip, don't move it
     edPause();
     handle.setPointerCapture(event.pointerId); // keep following the mouse, even off the handle
     edRemember();
@@ -741,9 +859,10 @@ function edRender() {
     box.style.flex = edLength(clip) + " 1 0";
     box.style.backgroundImage = `url(${clip.source.picture})`;
     box.addEventListener("click", (event) => {
-      // How far along the box did you click? 0 is the left edge, 1 is the right edge.
-      edGoTo(i, Math.min(Math.max(event.offsetX / box.offsetWidth, 0), 1) * edLength(clip));
+      const { index, seconds } = edSpot(event.clientX - edStrip.getBoundingClientRect().left);
+      edGoTo(index, seconds);
     });
+    box.addEventListener("pointerdown", (event) => edDragClip(event, i, box));
     if (i === edCurrent) box.append(edMakeHandle(clip, box, "left"), edMakeHandle(clip, box, "right"));
     return box;
   }), edPlayhead);

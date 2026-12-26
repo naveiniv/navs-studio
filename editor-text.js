@@ -70,14 +70,19 @@ const ED_STYLES = {
   },
 };
 
-// ---------- Your four caption fonts ----------
-// tilt: how many degrees each letter can lean. outline: a dark line around the letters.
+// ---------- Your eight caption fonts ----------
 const ED_CAPTION_FONTS = {
-  londrina: { name: "Londrina", font: '900 {} "Londrina Solid"', size: 112, tilt: 5, outline: true },
-  playfair: { name: "Playfair", font: '800 {} "Playfair Display"', size: 88, tilt: 0, outline: true },
-  tilted: { name: "Playfair tilted", font: '900 {} "Playfair Display"', size: 88, tilt: 5, outline: true },
-  instrument: { name: "Instrument", font: '400 {} "Instrument Serif"', size: 112, tilt: 0, outline: false },
+  classic: { name: "Classic", font: "600 {} Inter", size: 78 },
+  soft: { name: "Soft", font: '500 {} "DM Sans"', size: 84 },
+  rounded: { name: "Rounded", font: "500 {} Poppins", size: 76 },
+  airy: { name: "Airy", font: "400 {} Jost", size: 89 },
+  book: { name: "Book", font: '400 {} "EB Garamond"', size: 97 },
+  instrument: { name: "Thin serif", font: '400 {} "Instrument Serif"', size: 103 },
+  italic: { name: "Quiet italic", font: 'italic 500 {} "Cormorant Garamond"', size: 103 },
+  tiny: { name: "Tiny", font: '500 {} "DM Sans"', size: 62 },
 };
+
+const ED_EARLY = 0.05; // each word shows up this many seconds before you say it, which looks more in time
 
 let edExtras = [];   // the titles and pictures on this video (a picture has a "picture", a title has a "style"),
                      // and your voiceovers (see editor-voice.js)
@@ -87,7 +92,9 @@ const edInLayers = () => [...edExtras.filter((extra) => extra.picture), ...edExt
 // Which panel has the controls for this?
 const edPanelFor = (extra) => (extra.voice ? "voice" : extra.picture ? "pictures" : "titles");
 // Your caption look. It's remembered for your next video.
-let edCaptionLook = { font: "instrument", size: 1, y: 0.7, show: true, ...JSON.parse(localStorage.getItem("captionLook") || "{}") };
+// appear: "words" (they come in as you say them), "one" (one word at a time) or "line" (the whole line at once)
+let edCaptionLook = { font: "soft", size: 1, y: 0.7, show: true, appear: "words", color: "#FFFFFF", spokenColor: "#FFFFFF", ...JSON.parse(localStorage.getItem("captionLook") || "{}") };
+if (!ED_CAPTION_FONTS[edCaptionLook.font]) Object.assign(edCaptionLook, { font: "soft", spokenColor: "#FFFFFF" }); // a font we don't have any more
 
 // "400 {} Anton" with size 128 becomes "400 128px Anton", which is how a canvas wants it
 const edFont = (font, size) => font.replace("{}", size + "px");
@@ -243,55 +250,50 @@ function edDrawTitle(pen, title) {
   pen.restore();
 }
 
-// Draw one caption. "now" is the moment in the file, so we know which word to colour pink.
+// Is this colour dark? Then it needs a light glow behind it instead of a dark shadow.
+function edIsDark(color) {
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+  return red * 0.3 + green * 0.59 + blue * 0.11 < 120; // our eyes see green as the brightest
+}
+
+// Draw one caption. "now" is the moment in the file, so we know which words you've said so far.
 function edDrawCaption(pen, caption, now) {
   const look = ED_CAPTION_FONTS[edCaptionLook.font];
-  const size = look.size * edCaptionLook.size;
+  // While you're fixing a line in the list, show all of it
+  const appear = document.activeElement?.caption ? "line" : edCaptionLook.appear;
+  const spoken = caption.words.findLast((w) => now >= w.start - ED_EARLY) || caption.words[0];
+  const shown = appear === "one" ? { words: [spoken] } : caption;
+  let size = look.size * edCaptionLook.size * (appear === "one" ? 1.3 : 1);
+  const text = shown.words.map((w) => w.word).join(" ");
+  const widest = Math.max(...text.split(/\s+/).map((word) => edWidth(word, edFont(look.font, size))));
+  if (widest > 900) size *= 900 / widest; // a very long word still has to fit
   const font = edFont(look.font, size);
   const space = edWidth(" ", font);
-  const lines = edWrap(caption.words.map((w) => w.word).join(" "), font, 860);
-  const spoken = caption.words.findLast((w) => now >= w.start - 0.05);
+  const lines = edWrap(text, font, 860);
 
   pen.save();
   pen.font = font;
   pen.textAlign = "left";
   pen.textBaseline = "middle";
-  pen.lineJoin = "round";
-  pen.lineWidth = size * 0.2;
-  pen.strokeStyle = "#2B1A22";
   let wordNumber = 0;
-  let letterNumber = 0;
-  const letters = [];
   lines.forEach((line, row) => {
     let x = (ED_WIDTH - edWidth(line, font)) / 2;
-    const y = edCaptionLook.y * ED_HEIGHT + (row - (lines.length - 1) / 2) * size * 1.08;
+    const y = edCaptionLook.y * ED_HEIGHT + (row - (lines.length - 1) / 2) * size * 1.25;
     for (const word of line.split(" ")) {
       // One caption word can hold a space if you typed one, so count along by its pieces
-      const color = edWordAt(caption, wordNumber++) === spoken ? ED_PINK : "#fff";
-      const pieces = look.tilt ? [...word] : [word];
-      for (const piece of pieces) {
-        const width = edWidth(piece, font);
-        // sin() of a growing number jumps around like random, but gives the same tilt every frame
-        const tilt = look.tilt * Math.sin(++letterNumber * 12.99);
-        letters.push({ piece, x: x + width / 2, y: y + (look.tilt ? Math.sin(letterNumber * 7.3) * size * 0.03 : 0), width, tilt, color });
-        x += width;
-      }
-      x += space;
+      const said = edWordAt(shown, wordNumber++);
+      const color = said === spoken ? edCaptionLook.spokenColor : edCaptionLook.color;
+      // 0 means you haven't said this word yet, 1 means it has fully arrived
+      const arrived = appear === "line" ? 1 : Math.min(Math.max((now - said.start + ED_EARLY) / 0.14, 0), 1);
+      pen.globalAlpha = arrived; // it fades in
+      edShadow(pen, 24, edIsDark(color) ? "rgba(255, 253, 249, 0.95)" : "rgba(0, 0, 0, 0.65)");
+      pen.fillStyle = color;
+      pen.fillText(word, x, y);
+      x += edWidth(word, font) + space;
     }
   });
-  const each = (draw) => letters.forEach((l) => {
-    pen.save();
-    pen.translate(l.x, l.y);
-    pen.rotate((l.tilt * Math.PI) / 180);
-    draw(l);
-    pen.restore();
-  });
-  // All the outlines first, so one letter's outline never covers its neighbour
-  if (look.outline) each((l) => pen.strokeText(l.piece, -l.width / 2, 0));
-  else edShadow(pen, 20, "rgba(0, 0, 0, 0.85)");
-  each((l) => { pen.fillStyle = l.color; pen.fillText(l.piece, -l.width / 2, 0); });
   pen.restore();
-  return lines.length * size * 1.08;
+  return lines.length * size * 1.25;
 }
 
 // The caption word that the nth written word belongs to
@@ -766,6 +768,19 @@ function edSaveCaptionLook() {
 function edShowCaptionLook() {
   document.querySelectorAll("#ed-cap-fonts button").forEach((b) => b.classList.toggle("active", b.dataset.font === edCaptionLook.font));
   document.querySelectorAll("#ed-cap-size button").forEach((b) => b.classList.toggle("active", Number(b.dataset.size) === edCaptionLook.size));
+  document.querySelectorAll("#ed-cap-appear button").forEach((b) => b.classList.toggle("active", b.dataset.appear === edCaptionLook.appear));
+  document.querySelectorAll(".ed-colors").forEach((row) => {
+    const color = edCaptionLook[row.dataset.look];
+    let found = false;
+    row.querySelectorAll("button").forEach((b) => {
+      const same = b.dataset.color.toLowerCase() === color.toLowerCase();
+      found ||= same;
+      b.classList.toggle("active", same);
+      b.setAttribute("aria-pressed", same);
+    });
+    row.querySelector("input").value = color;
+    row.querySelector("label").classList.toggle("active", !found); // your own colour
+  });
   document.getElementById("ed-cap-show").checked = edCaptionLook.show;
 }
 function edChangeCaptionLook(change) {
@@ -782,6 +797,27 @@ document.getElementById("ed-cap-fonts").append(...Object.entries(ED_CAPTION_FONT
 }));
 document.querySelectorAll("#ed-cap-size button").forEach((button) =>
   button.addEventListener("click", () => edChangeCaptionLook({ size: Number(button.dataset.size) })));
+document.querySelectorAll("#ed-cap-appear button").forEach((button) =>
+  button.addEventListener("click", () => edChangeCaptionLook({ appear: button.dataset.appear })));
+
+// Two rows of colours: one for your words, one for the word you're saying
+const ED_COLORS = { White: "#FFFFFF", Cream: "#FBE9C6", Pink: ED_PINK, Rose: "#E58FA6", Butter: "#F7E08B", Sage: "#BFD3A4", "Powder blue": "#AFCBE3", Plum: "#6E4555" };
+document.querySelectorAll(".ed-colors").forEach((row) => {
+  const pick = (color) => {
+    const same = edCaptionLook.color === edCaptionLook.spokenColor;
+    // If all your words are one colour, changing it keeps them all the same
+    edChangeCaptionLook(row.dataset.look === "color" && same ? { color, spokenColor: color } : { [row.dataset.look]: color });
+  };
+  row.prepend(...Object.entries(ED_COLORS).map(([name, color]) => {
+    const button = makeButton("", () => pick(color));
+    button.dataset.color = color;
+    button.title = name;
+    button.setAttribute("aria-label", name);
+    button.style.background = color;
+    return button;
+  }));
+  row.querySelector("input").addEventListener("input", (event) => pick(event.target.value));
+});
 document.getElementById("ed-cap-show").addEventListener("change", (event) => edChangeCaptionLook({ show: event.target.checked }));
 edShowCaptionLook();
 

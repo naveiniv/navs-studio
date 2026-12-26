@@ -11,14 +11,14 @@
   <meta name="theme-color" content="#F4EEE6">
   <!-- Load the fonts from Google Fonts: Cormorant Garamond (headings), DM Sans (everything else), and the fonts for video titles and captions -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&family=Playfair+Display:wght@700;800;900&family=Anton&family=Abril+Fatface&family=Instrument+Serif:ital@0;1&family=Londrina+Solid:wght@900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&family=Playfair+Display:wght@700;800;900&family=Anton&family=Abril+Fatface&family=Instrument+Serif:ital@0;1&family=Inter:wght@600&family=Poppins:wght@500&family=Jost:wght@400&family=EB+Garamond:wght@400&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
-  <!-- "?v=49" is a version number. When it changes, browsers fetch the new file instead of one they saved earlier. -->
-  <link rel="stylesheet" href="style.css?v=49">
+  <!-- "?v=50" is a version number. When it changes, browsers fetch the new file instead of one they saved earlier. -->
+  <link rel="stylesheet" href="style.css?v=50">
   <!-- The video editor has its own look file, so style.css doesn't get even longer -->
-  <link rel="stylesheet" href="editor.css?v=49">
+  <link rel="stylesheet" href="editor.css?v=50">
   <!-- The flowers you see when you first arrive -->
-  <link rel="stylesheet" href="opening.css?v=49">
+  <link rel="stylesheet" href="opening.css?v=50">
   <!-- Been here already in this tab, or just back from logging in to TikTok? Then skip the opening.
        This runs before the page is drawn, so the flowers don't flash up for a moment. -->
   <script>
@@ -379,6 +379,20 @@
             <button type="button" data-size="1">Medium</button>
             <button type="button" data-size="1.25">Large</button>
           </div>
+          <p class="ed-label ed-step">How the words come in</p>
+          <div id="ed-cap-appear" class="ed-choices">
+            <button type="button" data-appear="words">As I say them</button>
+            <button type="button" data-appear="one">One at a time</button>
+            <button type="button" data-appear="line">Whole line</button>
+          </div>
+          <p class="ed-label ed-step">Colour of the words</p>
+          <div class="ed-colors" data-look="color">
+            <label title="Pick any colour"><input type="color" aria-label="Pick any colour"></label>
+          </div>
+          <p class="ed-label ed-step">Colour of the word I'm saying</p>
+          <div class="ed-colors" data-look="spokenColor">
+            <label title="Pick any colour"><input type="color" aria-label="Pick any colour"></label>
+          </div>
           <label class="ed-check"><input id="ed-cap-show" type="checkbox"> Show captions on my video</label>
           <div id="ed-cap-list"></div>
         </div>
@@ -534,19 +548,19 @@
   </aside>
 
   <!-- Load the behavior (JavaScript) last, after the page exists -->
-  <script src="opening.js?v=49"></script>
-  <script src="app.js?v=49"></script>
-  <script src="editor-text.js?v=49"></script>
-  <script src="editor-voice.js?v=49"></script>
-  <script src="editor-storage.js?v=49"></script>
-  <script src="editor-pictures.js?v=49"></script>
-  <script src="editor-tiktok-view.js?v=49"></script>
-  <script src="editor.js?v=49"></script>
-  <script src="editor-fast-save.js?v=49"></script>
-  <script src="editor-save.js?v=49"></script>
-  <script src="editor-tiktok.js?v=49"></script>
+  <script src="opening.js?v=50"></script>
+  <script src="app.js?v=50"></script>
+  <script src="editor-text.js?v=50"></script>
+  <script src="editor-voice.js?v=50"></script>
+  <script src="editor-storage.js?v=50"></script>
+  <script src="editor-pictures.js?v=50"></script>
+  <script src="editor-tiktok-view.js?v=50"></script>
+  <script src="editor.js?v=50"></script>
+  <script src="editor-fast-save.js?v=50"></script>
+  <script src="editor-save.js?v=50"></script>
+  <script src="editor-tiktok.js?v=50"></script>
   <!-- GSAP is a free animation library. movement.js uses it for everything that moves. -->
   <script src="libraries/gsap.min.js"></script>
-  <script src="movement.js?v=49"></script>
+  <script src="movement.js?v=50"></script>
 </body>
 </html>

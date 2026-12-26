@@ -38,7 +38,7 @@ function edPlugIn(video) {
   edMixer.context.createMediaElementSource(video).connect(edMixer.input);
 }
 
-function edSetUpMixer() {
+function edGetMixer() {
   if (!edMixer) {
     const context = new AudioContext();
     edMixer = { context, input: context.createGain(), speakers: context.createGain(), recorder: context.createMediaStreamDestination() };
@@ -46,6 +46,11 @@ function edSetUpMixer() {
     edMixer.input.connect(edMixer.speakers);
     edMixer.speakers.connect(context.destination);
   }
+  return edMixer;
+}
+
+function edSetUpMixer() {
+  edGetMixer();
   edClips.forEach((clip) => edPlugIn(clip.video));
   return edMixer.context.resume(); // browsers keep sound asleep until you click something
 }

@@ -267,6 +267,8 @@
             <button class="ed-tool" type="button" data-panel="captions"><img src="assets/stickers/bunny-matcha.webp" alt="">Captions</button>
             <button class="ed-tool" type="button" data-panel="pictures"><img src="assets/stickers/flowers.webp" alt="">Pictures</button>
             <button class="ed-tool" type="button" data-panel="auto"><img src="assets/stickers/pile-fairy.webp" alt="">Auto edit</button>
+            <button class="ed-tool" type="button" data-panel="voice"><img src="assets/stickers/pile-bird.webp" alt="">Voiceover</button>
+            <button class="ed-tool" type="button" data-panel="volume"><img src="assets/stickers/pile-button.webp" alt="">Volume</button>
             <button class="ed-tool" type="button" data-panel="cut"><img src="assets/stickers/cute-keys.webp" alt="">Cut</button>
           </div>
         </div>
@@ -290,6 +292,8 @@
             <text x="44" y="1726" font-size="34">take up two lines... <tspan font-weight="700">more</tspan></text>
             <text x="44" y="1786" font-size="32">original sound - naveini</text>
           </svg>
+          <!-- Counts 3, 2, 1 before you record, then says "Recording" -->
+          <p id="ed-count" role="status" hidden></p>
           <button id="ed-view" type="button" aria-pressed="false" title="Show where TikTok's buttons go">TikTok view</button>
           <img class="ed-vine ed-vine-top" src="assets/stickers/vine-corner-top.webp" alt="">
           <img class="ed-vine ed-vine-bottom" src="assets/stickers/vine-corner-bottom.webp" alt="">
@@ -376,6 +380,32 @@
           </div>
           <label class="ed-check"><input id="ed-cap-show" type="checkbox"> Show captions on my video</label>
           <div id="ed-cap-list"></div>
+        </div>
+
+        <!-- Voiceover: record your voice over your video -->
+        <div class="ed-glass ed-panel" id="ed-panel-voice" hidden>
+          <h3>Voiceover</h3>
+          <div id="ed-voice-start">
+            <p class="ed-info">Put the white line where you want to start talking. Your video plays without its sound while you record.</p>
+            <button id="ed-voice-record" class="ed-main-btn" type="button">Record</button>
+            <div class="ed-mic" aria-hidden="true"><i id="ed-mic-level"></i></div>
+            <p id="ed-voice-message" class="ed-message" role="status"></p>
+          </div>
+          <div id="ed-voice-form" hidden>
+            <label class="ed-field ed-loudness">How loud <input id="ed-voice-volume" type="range" min="0" max="1" step="0.05"><output></output></label>
+            <p class="ed-info ed-tip">Drag its green bar under the strip to move it. Drag an end to trim it.</p>
+            <button id="ed-voice-listen" class="ed-main-btn" type="button">Listen</button>
+            <button id="ed-voice-done" class="ed-soft-btn" type="button">Done</button>
+            <button id="ed-voice-delete" class="ed-soft-btn" type="button">Delete this voiceover</button>
+          </div>
+        </div>
+
+        <!-- Volume: how loud each clip is -->
+        <div class="ed-glass ed-panel" id="ed-panel-volume" hidden>
+          <h3>Volume</h3>
+          <p id="ed-volume-info" class="ed-info"></p>
+          <label class="ed-field ed-loudness">How loud <input id="ed-clip-volume" type="range" min="0" max="1" step="0.05"><output></output></label>
+          <button id="ed-all-volume" class="ed-soft-btn" type="button">Use this for every clip</button>
         </div>
 
         <!-- Cut: split a clip in two, delete a piece, or undo -->
@@ -502,6 +532,7 @@
   <script src="opening.js"></script>
   <script src="app.js"></script>
   <script src="editor-text.js"></script>
+  <script src="editor-voice.js"></script>
   <script src="editor-storage.js"></script>
   <script src="editor-pictures.js"></script>
   <script src="editor-tiktok-view.js"></script>

@@ -69,8 +69,9 @@ async function edJump(video, seconds) {
 
 // A clip is a source plus two numbers: play from "start" until "end".
 // Trimming only changes those numbers. The real file is never touched.
-function edNewClip(source, start, end) {
-  return { source, start, end, video: source.videos[0] };
+// volume goes from 0 (silent) to 1 (as loud as the file).
+function edNewClip(source, start, end, volume = 1) {
+  return { source, start, end, volume, video: source.videos[0] };
 }
 
 // Turn one file into a source
@@ -170,6 +171,13 @@ function edNow() {
   return before + edInside(edClips[edCurrent]);
 }
 
+// The other way around: go to a moment in the whole video
+function edGoToTime(time) {
+  let index = 0;
+  while (index < edClips.length - 1 && time >= edLength(edClips[index])) time -= edLength(edClips[index++]);
+  edGoTo(index, Math.min(time, edLength(edClips[index]) - 0.03));
+}
+
 function edMovePlayhead() {
   if (edScrubbing) return; // your mouse is moving it right now
   const clip = edClips[edCurrent];
@@ -211,7 +219,9 @@ function edPlay() {
 
 // Start the current clip's video, and get the next one ready so there's no gap between them
 function edStartVideo() {
-  edClips[edCurrent].video.play().catch((error) => {
+  const { video, volume } = edClips[edCurrent];
+  video.volume = edRecording ? 0 : volume; // quiet while you record, or the microphone would hear it
+  video.play().catch((error) => {
     // "AbortError" only means we paused before it got going, which is fine
     if (error.name === "AbortError") return;
     edPause();
@@ -223,6 +233,8 @@ function edStartVideo() {
 
 function edPause() {
   edPlaying = false;
+  edHushAll(); // stop the voiceovers too (see editor-voice.js)
+  if (edRecording) edRecording.stop();
   edClips.forEach((clip) => clip.video.pause());
   edShowPlayButton();
 }
@@ -246,6 +258,8 @@ function edTick() {
     }
   }
   edDraw();
+  if (edPlaying) edPlayVoices();
+  if (edRecording) edRecordingTick();
   if (edSaving) edSaveProgress();
   requestAnimationFrame(edTick);
 }
@@ -404,7 +418,7 @@ const edHistory = []; // a pile of "how it looked before", newest on top
 // Call this just BEFORE changing anything
 function edRemember() {
   edHistory.push({
-    clips: edClips.map((clip) => ({ clip, start: clip.start, end: clip.end, words: clip.source.words })),
+    clips: edClips.map((clip) => ({ clip, start: clip.start, end: clip.end, volume: clip.volume, words: clip.source.words })),
     extras: edExtras.map((extra) => ({ ...extra })),
   });
   edShowCutInfo(); // wakes up the Undo buttons
@@ -416,10 +430,11 @@ function edUndo() {
   edPause();
   edMessage.textContent = "";
   const watching = edClips[edCurrent];
-  edClips = before.clips.map(({ clip, start, end, words }) => {
+  edClips = before.clips.map(({ clip, start, end, volume, words }) => {
     if (words) clip.source.words = words; // undo caption fixes, but never forget what the AI heard
-    return Object.assign(clip, { start, end });
+    return Object.assign(clip, { start, end, volume });
   });
+  before.extras.forEach((extra) => { if (extra.voice) extra.words ||= edExtras.find((now) => now.id === extra.id)?.words; });
   edExtras = before.extras;
   edPicked = null;
   edShowForms();
@@ -512,7 +527,7 @@ function edSplit() {
     return;
   }
   edRemember();
-  const secondHalf = edNewClip(clip.source, moment, clip.end);
+  const secondHalf = edNewClip(clip.source, moment, clip.end, clip.volume);
   clip.end = moment;
   edClips.splice(edCurrent + 1, 0, secondHalf);
   edRender();
@@ -545,7 +560,9 @@ function edShowCutInfo() {
   document.getElementById("ed-silence").disabled = !clip || edListening;
   document.getElementById("ed-arrange").disabled = !clip || edListening;
   document.getElementById("ed-cap-write").disabled = !clip || edListening;
-  document.getElementById("ed-save").disabled = !clip || edListening;
+  document.getElementById("ed-save").disabled = !clip || edListening || Boolean(edRecording);
+  edVoiceBtn.disabled = !clip || edListening;
+  edShowClipVolume();
 }
 
 // ---------- Auto edit: cutting out silence ----------
@@ -631,7 +648,7 @@ async function edCutSilence() {
   edPause();
   edClips = edClips.flatMap((clip) => {
     const talking = pieces.get(clip);
-    return talking ? talking.map((part) => edNewClip(clip.source, part.start, part.end)) : [clip];
+    return talking ? talking.map((part) => edNewClip(clip.source, part.start, part.end, clip.volume)) : [clip];
   });
   const saved = before - edClips.reduce((sum, clip) => sum + edLength(clip), 0);
   if (saved < 0.1) {
@@ -664,20 +681,25 @@ function edQuietest(source, from, to) {
   return (best + 0.5) * ED_SLICE;
 }
 
-// Turn a piece of sound into a tiny .wav file, written as text (base64) so we can send it
-function edSoundToText(samples) {
+// Turn sound into a .wav file. rate is how many samples there are per second.
+function edMakeWav(samples, rate) {
   const wav = new DataView(new ArrayBuffer(44 + samples.length * 2));
   const label = (at, text) => [...text].forEach((letter, i) => wav.setUint8(at + i, letter.charCodeAt(0)));
-  // The first 44 bytes describe the sound: one channel, 16000 samples a second, 2 bytes each
+  // The first 44 bytes describe the sound: one channel, how many samples a second, 2 bytes each
   label(0, "RIFF"); wav.setUint32(4, 36 + samples.length * 2, true); label(8, "WAVEfmt ");
   wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
-  wav.setUint32(24, ED_RATE, true); wav.setUint32(28, ED_RATE * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+  wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
   label(36, "data"); wav.setUint32(40, samples.length * 2, true);
   samples.forEach((sample, i) => wav.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 32767, true));
+  return new Blob([wav], { type: "audio/wav" });
+}
+
+// Write a piece of sound as text (base64), so we can send it to the AI
+function edSoundToText(samples) {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.readAsDataURL(new Blob([wav]));
+    reader.readAsDataURL(edMakeWav(samples, ED_RATE));
   });
 }
 
@@ -709,11 +731,11 @@ async function edListen(source, showProgress) {
 function edMakeLines(clips) {
   const lines = [];
   let open = null; // the sentence we're in the middle of
-  for (const { source, start, end } of clips) {
+  for (const { source, start, end, volume } of clips) {
     const words = source.words.filter((w) => (w.start + w.end) / 2 >= start && (w.start + w.end) / 2 < end);
     if (!words.length) {
       open = null;
-      lines.push({ text: "", parts: [{ source, start, end }] });
+      lines.push({ text: "", parts: [{ source, start, end, volume }] });
       continue;
     }
     // Only carry a sentence on from the clip before if it's the same file, and later in it
@@ -731,7 +753,7 @@ function edMakeLines(clips) {
       if (next && (to - from < 0.4 || end - to < 0.4)) return; // too short to stand on its own
       if (!open) lines.push((open = { text: "", parts: [] }));
       open.text = (open.text + " " + text.join(" ")).trim();
-      open.parts.push({ source, start: from, end: to });
+      open.parts.push({ source, start: from, end: to, volume });
       if (sentenceEnds) open = null;
       from = to;
       text = [];
@@ -792,8 +814,8 @@ async function edArrange() {
     for (const part of order.flatMap((number) => lines[number - 1].parts)) {
       const last = clips.at(-1);
       // Two parts that were already side by side go back together as one clip
-      if (last && last.source === part.source && Math.abs(last.end - part.start) < 0.01) last.end = part.end;
-      else clips.push(edNewClip(part.source, part.start, part.end));
+      if (last && last.source === part.source && last.volume === part.volume && Math.abs(last.end - part.start) < 0.01) last.end = part.end;
+      else clips.push(edNewClip(part.source, part.start, part.end, part.volume));
     }
     edClips = clips;
     edCurrent = 0;
@@ -845,7 +867,7 @@ function edShowPanel(name) {
 }
 edTools.forEach((tool) => tool.addEventListener("click", () => {
   edShowPanel(tool.dataset.panel);
-  if (edPicked && tool.dataset.panel !== (edPicked.picture ? "pictures" : "titles")) edPick(null);
+  if (edPicked && tool.dataset.panel !== edPanelFor(edPicked)) edPick(null);
 }));
 
 // ---------- Showing the strip and the list ----------

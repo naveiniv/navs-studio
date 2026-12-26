@@ -47,9 +47,9 @@ let edSavingWork = true; // busy with the cupboard (starts as true, until we've 
 function edDescribe() {
   return {
     sources: [...new Set(edClips.map((clip) => clip.source))].map((source) => ({ id: source.id ||= crypto.randomUUID(), words: source.words })),
-    clips: edClips.map(({ source, start, end }) => ({ source: source.id, start, end })),
-    // "picture" and "layout" can be worked out again, so they don't need saving
-    extras: edExtras.map(({ picture, layout, ...rest }) => rest),
+    clips: edClips.map(({ source, start, end, volume }) => ({ source: source.id, start, end, volume })),
+    // "picture", "sound" and "layout" can be worked out again, so they don't need saving
+    extras: edExtras.map(({ picture, sound, layout, ...rest }) => rest),
   };
 }
 
@@ -94,10 +94,13 @@ async function edBringBack() {
       sources.set(id, Object.assign(await edMakeSource(file), { id, name, words, kept: true }));
     }
     const extras = [];
-    for (const extra of project.extras) extras.push(extra.file ? { ...extra, picture: await createImageBitmap(extra.file) } : extra);
+    for (const extra of project.extras) {
+      if (extra.voice) extras.push({ ...extra, sound: await edOpenSound(extra.file) });
+      else extras.push(extra.file ? { ...extra, picture: await createImageBitmap(extra.file) } : extra);
+    }
 
     // Did you already add something new while this was loading? Then put the old clips after it.
-    edClips.push(...project.clips.map(({ source, start, end }) => edNewClip(sources.get(source), start, end)));
+    edClips.push(...project.clips.map(({ source, start, end, volume }) => edNewClip(sources.get(source), start, end, volume)));
     edExtras.push(...extras);
     edRender();
     edGoTo(0, 0);

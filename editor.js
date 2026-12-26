@@ -25,6 +25,7 @@ edPlayhead.title = "Drag to move through your video";
 let edClips = [];       // every clip, in the order they play
 let edCurrent = 0;      // which clip we are watching (0 is the first one)
 let edPlaying = false;
+let edOpened = null;    // the clip you clicked in the strip. It also shows the parts you trimmed off.
 let edSaving = null;    // filled in while your video is being saved (see editor-save.js)
 
 // 75 seconds -> "1:15"
@@ -185,8 +186,12 @@ function edMovePlayhead() {
   edTime.textContent = edFormat(edNow()) + " / " + edFormat(edTotal());
 
   edPlayhead.hidden = !clip;
-  const box = edStrip.children[edCurrent];
-  if (clip) edPlayhead.style.left = box.offsetLeft + (inside / edLength(clip)) * box.offsetWidth + "px";
+  const box = edStrip.querySelectorAll(".ed-clip")[edCurrent];
+  if (!clip) return;
+  const along = (inside / edLength(clip)) * box.offsetWidth;
+  edPlayhead.style.left = box.offsetLeft + along + "px";
+  // Right on top of a handle, only the line's round knob can be grabbed, so you can still trim
+  edPlayhead.classList.toggle("on-handle", Boolean(box.querySelector(".ed-handle")) && Math.min(along, box.offsetWidth - along) < 16);
 }
 
 // ---------- Playing ----------
@@ -250,6 +255,7 @@ function edTick() {
     } else {
       clip.video.pause();
       edCurrent++;
+      edOpened = null;
       // Usually it's waiting at its start already, unless you just changed the order
       const next = edClips[edCurrent];
       if (Math.abs(next.video.currentTime - next.start) > 0.1) next.video.currentTime = next.start;
@@ -325,6 +331,7 @@ edPlayhead.addEventListener("pointerdown", (event) => {
     const { index, seconds } = edSpot(x);
     if (index !== edCurrent) {
       edCurrent = index;
+      edOpened = null;
       edRender();
     }
     // Stop a tiny bit before the end, so you see the clip's last frame instead of the one after it
@@ -374,6 +381,7 @@ function edDragClip(event, index, box) {
     if (!moved && Math.abs(shift) < 6) return; // just a click so far
     if (!moved) edPause();
     moved = true;
+    edStrip.classList.add("sorting"); // hides the faded parts
     box.classList.add("moving");
     box.style.transform = `translateX(${shift}px)`;
     // It lands after every clip whose middle it has passed
@@ -389,6 +397,7 @@ function edDragClip(event, index, box) {
     document.removeEventListener("pointerup", drop);
     document.removeEventListener("pointercancel", drop);
     if (!moved) return;
+    edStrip.classList.remove("sorting");
     // Letting go also counts as a click. Ignore that one, so the video doesn't jump.
     const ignore = (click) => click.stopPropagation();
     document.addEventListener("click", ignore, { capture: true, once: true });
@@ -461,8 +470,26 @@ document.addEventListener("keydown", (event) => {
 });
 
 // ---------- Trimming: drag the ends of a clip ----------
+// Click a clip and the strip makes room for its whole file: the part you use is bright,
+// and what you trimmed off is faded on each side. Drag an end into the faded part to bring it back.
 
 const ED_SHORTEST = 0.2; // a clip can't get shorter than this many seconds
+
+// The faded part: how many seconds of the file come before the clip starts, or after it ends
+const edHidden = (clip, side) => (side === "left" ? clip.start : Math.max(0, clip.source.length - clip.end));
+function edMakeRest(clip, side) {
+  const rest = make("div", "ed-rest " + side);
+  rest.style.flex = edHidden(clip, side) + " 1 0";
+  rest.style.backgroundImage = `url(${clip.source.picture})`;
+  rest.title = "You trimmed this part off. Drag the end of the clip over it to bring it back.";
+  return rest;
+}
+// On a very short clip, the handles and the length sit outside it, on the side with more room
+function edFitClip(clip, box) {
+  box.classList.toggle("tiny", box.offsetWidth < 56);
+  box.classList.toggle("room-left", edHidden(clip, "left") > edHidden(clip, "right"));
+}
+const edLengthWords = (clip) => edLength(clip).toFixed(1) + " of " + clip.source.length.toFixed(1) + " seconds";
 
 function edMakeHandle(clip, box, side) {
   const handle = make("div", "ed-handle " + side);
@@ -471,6 +498,7 @@ function edMakeHandle(clip, box, side) {
     event.preventDefault();
     event.stopPropagation(); // trim the clip, don't move it
     edPause();
+    edOpened = clip;
     handle.setPointerCapture(event.pointerId); // keep following the mouse, even off the handle
     edRemember();
 
@@ -482,17 +510,22 @@ function edMakeHandle(clip, box, side) {
     const widths = boxes.map((b) => b.offsetWidth);
     boxes.forEach((b, i) => { b.style.flex = "0 0 " + widths[i] + "px"; });
     box.classList.add("trimming");
+    const rest = edStrip.querySelector(".ed-rest." + side);
+    const other = edStrip.querySelector(".ed-rest." + (side === "left" ? "right" : "left"));
+    other.style.flex = "0 0 " + other.offsetWidth + "px";
 
     const drag = (move) => {
       const seconds = (move.clientX - mouseStart) / pixelsPerSecond; // turn pixels into seconds
       if (side === "left") {
         clip.start = Math.min(Math.max(start + seconds, 0), end - ED_SHORTEST);
-        box.style.marginLeft = (clip.start - start) * pixelsPerSecond + "px";
       } else {
         clip.end = Math.max(Math.min(end + seconds, clip.source.length), start + ED_SHORTEST);
-        box.style.marginRight = (end - clip.end) * pixelsPerSecond + "px";
       }
+      // The clip grows by exactly as much as the faded part shrinks, so nothing else moves
       box.style.flexBasis = edLength(clip) * pixelsPerSecond + "px";
+      rest.style.flex = "0 0 " + edHidden(clip, side) * pixelsPerSecond + "px";
+      box.querySelector(".ed-length").textContent = edLengthWords(clip);
+      edFitClip(clip, box);
       // Show the exact frame where the clip will start or stop
       if (!clip.video.seeking) showEdge();
       edMovePlayhead();
@@ -527,6 +560,7 @@ function edSplit() {
     return;
   }
   edRemember();
+  edOpened = null;
   const secondHalf = edNewClip(clip.source, moment, clip.end, clip.volume);
   clip.end = moment;
   edClips.splice(edCurrent + 1, 0, secondHalf);
@@ -549,8 +583,8 @@ function edShowCutInfo() {
   const clip = edClips[edCurrent];
   const whole = clip && clip.start === 0 && clip.end === clip.source.length;
   document.getElementById("ed-cut-info").textContent = clip
-    ? "Clip " + (edCurrent + 1) + " plays " + edLength(clip).toFixed(1) + " of its " + clip.source.length.toFixed(1) +
-      " seconds. Drag its ends in the strip to trim it."
+    ? "Clip " + (edCurrent + 1) + " plays " + edLengthWords(clip) +
+      ". Click it in the strip, then drag its ends. The faded parts are what you trimmed off."
     : "Add a clip first, then you can trim and cut it here.";
   document.getElementById("ed-split").disabled = !clip;
   document.getElementById("ed-delete").disabled = !clip;
@@ -562,7 +596,7 @@ function edShowCutInfo() {
   document.getElementById("ed-cap-write").disabled = !clip || edListening;
   document.getElementById("ed-save").disabled = !clip || edListening || Boolean(edRecording);
   edVoiceBtn.disabled = !clip || edListening;
-  edShowClipVolume();
+  edShowVolumes();
 }
 
 // ---------- Auto edit: cutting out silence ----------
@@ -876,18 +910,23 @@ function edRender() {
   edShareVideos();
   edStrip.classList.toggle("crowded", edClips.length > 12);
   // The strip: a longer clip gets a wider box
-  edStrip.replaceChildren(...edClips.map((clip, i) => {
+  edStrip.replaceChildren(...edClips.flatMap((clip, i) => {
     const box = make("div", "ed-clip" + (i === edCurrent ? " selected" : ""));
     box.title = clip.source.name;
     box.style.flex = edLength(clip) + " 1 0";
     box.style.backgroundImage = `url(${clip.source.picture})`;
     box.addEventListener("click", (event) => {
       const { index, seconds } = edSpot(event.clientX - edStrip.getBoundingClientRect().left);
+      edOpened = clip;
       edGoTo(index, seconds);
     });
     box.addEventListener("pointerdown", (event) => edDragClip(event, i, box));
-    if (i === edCurrent) box.append(edMakeHandle(clip, box, "left"), edMakeHandle(clip, box, "right"));
-    return box;
+    if (i !== edCurrent) return [box];
+    // The handles need the whole file in view, so a trimmed clip only gets them once you click it
+    const trimmed = edHidden(clip, "left") + edHidden(clip, "right") > 0.01;
+    if (trimmed && clip !== edOpened) return [box];
+    box.append(edMakeHandle(clip, box, "left"), edMakeHandle(clip, box, "right"), make("span", "ed-length", edLengthWords(clip)));
+    return [edMakeRest(clip, "left"), box, edMakeRest(clip, "right")];
   }), edPlayhead);
 
   // The list on the right
@@ -913,7 +952,7 @@ function edRender() {
 
   // Now that the strip is on the page, we can tell if the picked clip is too narrow for its handles
   const pickedBox = edStrip.querySelector(".selected");
-  if (pickedBox) pickedBox.classList.toggle("tiny", pickedBox.offsetWidth < 56);
+  if (pickedBox) edFitClip(edClips[edCurrent], pickedBox);
 
   edBuildCaptions();
   edRenderLane();

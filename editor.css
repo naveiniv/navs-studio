@@ -103,7 +103,7 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 #ed-play::before { content: ""; width: 18px; height: 20px; margin-left: 4px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 #ed-play.playing::before { margin-left: 0; clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 33% 100%, 0 100%); }
 .ed-tracks { flex: 1; min-width: 0; }
-#ed-strip { position: relative; height: 76px; display: flex; gap: 6px; border-radius: 16px; background: rgba(255, 253, 249, 0.6); }
+#ed-strip { --gap: 6px; position: relative; height: 76px; display: flex; gap: var(--gap); border-radius: 16px; background: rgba(255, 253, 249, 0.6); }
 .ed-clip { position: relative; min-width: 0; cursor: pointer; border-radius: 14px; background: #2B1A22 left center / auto 100% repeat-x; }
 .ed-clip.selected { box-shadow: 0 0 0 4px var(--blossom); }
 /* The handles on each end of the picked clip. Drag them to trim.
@@ -117,15 +117,26 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-clip.tiny .right { right: -14px; }
 .ed-clip.selected { z-index: 1; }
 /* Lots of little clips? Squeeze the gaps so they still fit */
-#ed-strip.crowded { gap: 2px; }
+#ed-strip.crowded { --gap: 2px; }
 #ed-strip.crowded .ed-clip { border-radius: 5px; }
 .ed-clip.trimming { z-index: 2; }
+/* The faded parts beside the clip you clicked: what you trimmed off */
+.ed-rest { min-width: 0; border-radius: 14px; background: #2B1A22 left center / auto 100% repeat-x; opacity: 0.3; }
+.ed-rest.left { margin-right: calc(-1 * var(--gap)); border-radius: 14px 0 0 14px; }
+.ed-rest.right { margin-left: calc(-1 * var(--gap)); border-radius: 0 14px 14px 0; }
+#ed-strip.sorting .ed-rest { opacity: 0; }
+.ed-length { position: absolute; z-index: 1; bottom: 6px; left: 50%; transform: translateX(-50%); padding: 3px 9px; border-radius: 999px; pointer-events: none;
+             background: rgba(43, 26, 34, 0.75); color: #fff; font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.ed-clip.tiny .ed-length { left: calc(100% + 20px); transform: none; }
+.ed-clip.tiny.room-left .ed-length { left: auto; right: calc(100% + 20px); }
 /* While you drag a clip, it floats above the others and they slide aside */
 .ed-clip { touch-action: none; transition: transform 0.15s; }
 .ed-clip.moving { z-index: 2; transition: none; cursor: grabbing; opacity: 0.9; box-shadow: 0 10px 24px rgba(74, 58, 64, 0.45); }
 .ed-playhead { z-index: 3; position: absolute; top: -8px; bottom: -8px; left: 0; width: 4px; margin-left: -2px; border-radius: 3px; background: #fff;
                box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); cursor: grab; touch-action: none; }
 /* The round knob on top is where you grab it. It's above the clip, so it never covers a trim handle. */
+.ed-playhead.on-handle { pointer-events: none; }
+.ed-playhead.on-handle::before { pointer-events: auto; }
 .ed-playhead::before { content: ""; position: absolute; top: -9px; left: -6px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
                        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
 #ed-time { flex: none; width: 92px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }

@@ -53,7 +53,10 @@ async function edRecord() {
     const pieces = [];
     recorder.addEventListener("dataavailable", (event) => { if (event.data.size) pieces.push(event.data); });
     const done = new Promise((resolve) => recorder.addEventListener("stop", resolve, { once: true }));
-    const begun = new Promise((resolve) => recorder.addEventListener("start", resolve, { once: true }));
+    const begun = new Promise((resolve, reject) => {
+      recorder.addEventListener("start", resolve, { once: true });
+      setTimeout(() => reject(new Error("Your microphone didn't answer. Unplug it and plug it back in, or pick another one in Chrome.")), 4000);
+    });
     recorder.start();
     await begun;
     recording.startedAt = performance.now();
@@ -100,6 +103,10 @@ async function edKeepVoice(sound, recording) {
     edVoiceMessage.textContent = "That was too short to keep. Try again.";
     return;
   }
+  if (!sound.getChannelData(0).some((sample) => Math.abs(sample) > 0.005)) {
+    edVoiceMessage.textContent = "I couldn't hear anything. Check that Chrome is using the right microphone (the camera or microphone icon in the address bar), then try again.";
+    return;
+  }
   // Keep it as a .wav file. It's bigger, but every browser can open it again after a refresh.
   const file = edMakeWav(sound.getChannelData(0), ED_VOICE_RATE);
   const voice = { id: crypto.randomUUID(), voice: true, file, sound, from, start, end, volume: 1 };
@@ -126,6 +133,9 @@ function edShowMicLevel(microphone, recording) {
 }
 
 function edExplainVoice(error) {
+  if (error.name === "NotAllowedError" && /system/i.test(error.message)) {
+    return "Your Mac is blocking the microphone. Open System Settings, Privacy & Security, Microphone, turn on Chrome, then restart Chrome.";
+  }
   if (error.name === "NotAllowedError") return "Allow the microphone for this site, then press Record again.";
   if (error.name === "NotFoundError") return "I can't find a microphone. Plug one in, then press Record again.";
   return "That didn't record. " + error.message;
@@ -178,21 +188,9 @@ function edShowVoiceForm() {
   const voice = edPicked?.voice ? edPicked : null;
   edVoiceForm.hidden = !voice;
   document.getElementById("ed-voice-start").hidden = Boolean(voice);
-  if (voice) edShowLoudness(edVoiceVolume, voice.volume);
+  edShowVolumes();
 }
 
-// Move a slider, and write its number beside it
-function edShowLoudness(slider, volume) {
-  slider.value = volume;
-  slider.nextElementSibling.textContent = Math.round(volume * 100) + "%";
-}
-
-edVoiceVolume.addEventListener("pointerdown", () => edRemember());
-edVoiceVolume.addEventListener("input", () => {
-  edPicked.volume = Number(edVoiceVolume.value);
-  edShowLoudness(edVoiceVolume, edPicked.volume);
-});
-edVoiceVolume.addEventListener("change", () => { edBuildCaptions(); edDraw(); }); // a silent voiceover has no captions
 document.getElementById("ed-voice-listen").addEventListener("click", () => {
   edPause();
   edGoToTime(edTimes(edPicked, edTotal()).start);
@@ -207,33 +205,70 @@ document.getElementById("ed-voice-delete").addEventListener("click", () => {
   edPick(null);
 });
 
-// ---------- How loud each clip is ----------
+// ---------- How loud everything is ----------
+// Your voice and the original sound of your clips each have a slider, in the Volume panel
+// and also beside the voiceover you picked.
 
-const edClipVolume = document.getElementById("ed-clip-volume");
+const edVoiceClipsVolume = document.getElementById("ed-voice-clips-volume"); // Voiceover panel: every clip
+const edClipVolume = document.getElementById("ed-clip-volume");              // Volume panel: the clip you picked
+const edVoicesVolume = document.getElementById("ed-voices-volume");          // Volume panel: every voiceover
 const edAllVolume = document.getElementById("ed-all-volume");
 
-function edShowClipVolume() {
+// Move a slider, and write its number beside it
+function edShowLoudness(slider, volume) {
+  slider.value = volume;
+  slider.nextElementSibling.textContent = Math.round(volume * 100) + "%";
+}
+
+function edShowVolumes() {
   const clip = edClips[edCurrent];
+  const voices = edVoices();
   document.getElementById("ed-volume-info").textContent = clip
     ? "Clip " + (edCurrent + 1) + " of " + edClips.length + ". Click another clip in the strip to change that one."
     : "Add a clip first, then you can change how loud it is.";
+  document.getElementById("ed-voices-info").textContent = voices.length
+    ? "Your voice can go up to 200% if it sounds too quiet."
+    : "Record a voiceover first, then you can change how loud it is.";
   edClipVolume.disabled = !clip;
   edAllVolume.disabled = edClips.length < 2;
+  edVoicesVolume.disabled = !voices.length;
   edShowLoudness(edClipVolume, clip ? clip.volume : 1);
+  edShowLoudness(edVoiceClipsVolume, clip ? clip.volume : 1);
+  edShowLoudness(edVoicesVolume, voices.length ? voices[0].volume : 1);
+  edShowLoudness(edVoiceVolume, edPicked?.voice ? edPicked.volume : 1);
 }
 
-edClipVolume.addEventListener("pointerdown", () => edRemember());
-edClipVolume.addEventListener("input", () => {
-  const clip = edClips[edCurrent];
-  clip.volume = Number(edClipVolume.value);
-  clip.video.volume = clip.volume;
-  edShowLoudness(edClipVolume, clip.volume);
-});
-edClipVolume.addEventListener("change", () => { edBuildCaptions(); edDraw(); }); // a silent clip has no captions
+// Connect a slider to the things it makes louder or quieter
+function edConnectVolume(slider, findThings) {
+  let changing = false;
+  slider.addEventListener("input", () => {
+    const volume = Number(slider.value);
+    if (!changing) edRemember(); // once for each drag, so one Undo takes it all back
+    changing = true;
+    edSetVolume(findThings(), volume);
+  });
+  slider.addEventListener("change", () => {
+    changing = false;
+    edBuildCaptions(); // a silent clip or voiceover has no captions
+    edDraw();
+  });
+}
+function edSetVolume(things, volume) {
+  things.forEach((thing) => {
+    thing.volume = volume;
+    if (thing.video) thing.video.volume = volume; // clips have a video. Voiceovers get theirs in edPlayVoices.
+  });
+  edShowVolumes();
+}
+
+edConnectVolume(edClipVolume, () => [edClips[edCurrent]]);
+edConnectVolume(edVoiceClipsVolume, () => edClips);
+edConnectVolume(edVoicesVolume, edVoices);
+edConnectVolume(edVoiceVolume, () => [edPicked]);
 edAllVolume.addEventListener("click", () => {
-  edRemember();
   const { volume } = edClips[edCurrent];
-  edClips.forEach((clip) => { clip.volume = volume; clip.video.volume = volume; });
+  edRemember();
+  edSetVolume(edClips, volume);
   edBuildCaptions();
   edDraw();
   edAllVolume.textContent = "Done. Every clip is at " + Math.round(volume * 100) + "%";

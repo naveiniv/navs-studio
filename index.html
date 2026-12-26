@@ -13,11 +13,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&family=Playfair+Display:wght@700;800;900&family=Anton&family=Abril+Fatface&family=Instrument+Serif:ital@0;1&family=Londrina+Solid:wght@900&display=swap" rel="stylesheet">
   <!-- Load the look (CSS) -->
-  <link rel="stylesheet" href="style.css">
+  <!-- "?v=49" is a version number. When it changes, browsers fetch the new file instead of one they saved earlier. -->
+  <link rel="stylesheet" href="style.css?v=49">
   <!-- The video editor has its own look file, so style.css doesn't get even longer -->
-  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="editor.css?v=49">
   <!-- The flowers you see when you first arrive -->
-  <link rel="stylesheet" href="opening.css">
+  <link rel="stylesheet" href="opening.css?v=49">
   <!-- Been here already in this tab, or just back from logging in to TikTok? Then skip the opening.
        This runs before the page is drawn, so the flowers don't flash up for a moment. -->
   <script>
@@ -386,26 +387,30 @@
         <div class="ed-glass ed-panel" id="ed-panel-voice" hidden>
           <h3>Voiceover</h3>
           <div id="ed-voice-start">
-            <p class="ed-info">Put the white line where you want to start talking. Your video plays without its sound while you record.</p>
+            <p class="ed-info">Put the white line where you want to start talking. Your video plays without its sound while you record, and the recording stops when your video ends.</p>
             <button id="ed-voice-record" class="ed-main-btn" type="button">Record</button>
             <div class="ed-mic" aria-hidden="true"><i id="ed-mic-level"></i></div>
             <p id="ed-voice-message" class="ed-message" role="status"></p>
           </div>
           <div id="ed-voice-form" hidden>
-            <label class="ed-field ed-loudness">How loud <input id="ed-voice-volume" type="range" min="0" max="1" step="0.05"><output></output></label>
-            <p class="ed-info ed-tip">Drag its green bar under the strip to move it. Drag an end to trim it.</p>
+            <!-- 2 means twice as loud as you recorded it -->
+            <label class="ed-field ed-loudness">Your voice <input id="ed-voice-volume" type="range" min="0" max="2" step="0.05"><output></output></label>
+            <label class="ed-field ed-loudness">Original sound of your clips <input id="ed-voice-clips-volume" type="range" min="0" max="1" step="0.05"><output></output></label>
+            <p class="ed-info ed-tip">Drag the green bar under the strip to move your voiceover. Drag an end to trim it.</p>
             <button id="ed-voice-listen" class="ed-main-btn" type="button">Listen</button>
             <button id="ed-voice-done" class="ed-soft-btn" type="button">Done</button>
             <button id="ed-voice-delete" class="ed-soft-btn" type="button">Delete this voiceover</button>
           </div>
         </div>
 
-        <!-- Volume: how loud each clip is -->
+        <!-- Volume: how loud the original sound and the voiceover are -->
         <div class="ed-glass ed-panel" id="ed-panel-volume" hidden>
           <h3>Volume</h3>
-          <p id="ed-volume-info" class="ed-info"></p>
-          <label class="ed-field ed-loudness">How loud <input id="ed-clip-volume" type="range" min="0" max="1" step="0.05"><output></output></label>
+          <label class="ed-field ed-loudness">Original sound <input id="ed-clip-volume" type="range" min="0" max="1" step="0.05"><output></output></label>
+          <p id="ed-volume-info" class="ed-info ed-tip"></p>
           <button id="ed-all-volume" class="ed-soft-btn" type="button">Use this for every clip</button>
+          <label class="ed-field ed-loudness ed-step">Voiceover <input id="ed-voices-volume" type="range" min="0" max="2" step="0.05"><output></output></label>
+          <p id="ed-voices-info" class="ed-info ed-tip"></p>
         </div>
 
         <!-- Cut: split a clip in two, delete a piece, or undo -->
@@ -529,19 +534,19 @@
   </aside>
 
   <!-- Load the behavior (JavaScript) last, after the page exists -->
-  <script src="opening.js"></script>
-  <script src="app.js"></script>
-  <script src="editor-text.js"></script>
-  <script src="editor-voice.js"></script>
-  <script src="editor-storage.js"></script>
-  <script src="editor-pictures.js"></script>
-  <script src="editor-tiktok-view.js"></script>
-  <script src="editor.js"></script>
-  <script src="editor-fast-save.js"></script>
-  <script src="editor-save.js"></script>
-  <script src="editor-tiktok.js"></script>
+  <script src="opening.js?v=49"></script>
+  <script src="app.js?v=49"></script>
+  <script src="editor-text.js?v=49"></script>
+  <script src="editor-voice.js?v=49"></script>
+  <script src="editor-storage.js?v=49"></script>
+  <script src="editor-pictures.js?v=49"></script>
+  <script src="editor-tiktok-view.js?v=49"></script>
+  <script src="editor.js?v=49"></script>
+  <script src="editor-fast-save.js?v=49"></script>
+  <script src="editor-save.js?v=49"></script>
+  <script src="editor-tiktok.js?v=49"></script>
   <!-- GSAP is a free animation library. movement.js uses it for everything that moves. -->
   <script src="libraries/gsap.min.js"></script>
-  <script src="movement.js"></script>
+  <script src="movement.js?v=49"></script>
 </body>
 </html>

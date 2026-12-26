@@ -28,12 +28,13 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
             border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 30px; box-shadow: 0 14px 40px rgba(110, 69, 85, 0.15); }
 
 /* Left: picture buttons */
-.ed-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+/* container-type lets the buttons measure this column (cqh is 1% of its height), so four rows always fit */
+.ed-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; container-type: size; }
 .ed-left .page-title { font-size: 60px; white-space: nowrap; }
 .ed-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 20px; }
 .ed-tool { border: none; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
            font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; font-weight: 600; color: var(--sidebar); }
-.ed-tool img { width: 92px; height: 92px; padding: 18px; object-fit: contain; border-radius: 50%; background: rgba(255, 253, 249, 0.85); }
+.ed-tool img { --size: clamp(40px, calc((100cqh - 144px) / 4 - 38px), 92px); width: var(--size); height: var(--size); padding: calc(var(--size) * 0.19); object-fit: contain; border-radius: 50%; background: rgba(255, 253, 249, 0.85); }
 .ed-tool.active img { background: var(--berry); box-shadow: 0 0 0 3px #fff; }
 .ed-tool:disabled { cursor: default; }
 .ed-tool:disabled img { opacity: 0.45; }
@@ -146,6 +147,7 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-bar-item { position: absolute; height: 26px; min-width: 26px; padding: 0 14px; border-radius: 8px; background: var(--sidebar); color: #fff;
                 font-size: 12px; line-height: 26px; cursor: grab; touch-action: none; user-select: none; opacity: 0.75; }
 .ed-bar-item.picture { background: #7F95A8; }
+.ed-bar-item.voice { background: #7C8F66; }
 .ed-bar-item.selected { opacity: 1; z-index: 1; box-shadow: 0 0 0 2px #fff; }
 .ed-bar-item span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .ed-bar-item i { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; }
@@ -175,6 +177,15 @@ body:has(#editor.active) .tab img.icon { width: 44px; height: 44px; margin: 0; }
 .ed-cap-line input { flex: 1; min-width: 0; border: none; background: none; padding: 8px 4px; font-size: 15px; color: var(--ink); }
 .ed-cap-line input:focus { outline: none; box-shadow: inset 0 -2px 0 var(--blossom); }
 #ed-canvas { touch-action: none; }
+
+/* ---------- Voiceover and volume ---------- */
+#ed-count { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; pointer-events: none; color: #fff; font: italic 150px/1 "Instrument Serif", Georgia, serif; text-shadow: 0 4px 30px rgba(43, 26, 34, 0.7); }
+#ed-count.live { inset: 16px auto auto 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; background: #A8435A; font: 500 14px/1.2 "DM Sans", sans-serif; text-shadow: none; }
+#ed-count[hidden] { display: none; }
+.ed-mic { height: 8px; margin-top: 14px; border-radius: 999px; background: rgba(255, 253, 249, 0.9); overflow: hidden; }
+.ed-mic i { display: block; width: 0; height: 100%; border-radius: inherit; background: #7C8F66; }
+.ed-loudness { position: relative; }
+.ed-loudness output { position: absolute; top: 0; right: 0; }
 
 /* ---------- Saving ---------- */
 #ed-save { flex: none; width: auto; padding: 12px 22px; }

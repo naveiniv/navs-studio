@@ -79,10 +79,13 @@ const ED_CAPTION_FONTS = {
   instrument: { name: "Instrument", font: '400 {} "Instrument Serif"', size: 112, tilt: 0, outline: false },
 };
 
-let edExtras = [];   // the titles and pictures on this video (a picture has a "picture", a title has "words")
+let edExtras = [];   // the titles and pictures on this video (a picture has a "picture", a title has a "style"),
+                     // and your voiceovers (see editor-voice.js)
 let edPicked = null; // the one you're editing
 // Pictures go underneath and titles on top, so your words never get covered
-const edInLayers = () => [...edExtras.filter((extra) => extra.picture), ...edExtras.filter((extra) => !extra.picture)];
+const edInLayers = () => [...edExtras.filter((extra) => extra.picture), ...edExtras.filter((extra) => extra.style)];
+// Which panel has the controls for this?
+const edPanelFor = (extra) => (extra.voice ? "voice" : extra.picture ? "pictures" : "titles");
 // Your caption look. It's remembered for your next video.
 let edCaptionLook = { font: "instrument", size: 1, y: 0.7, show: true, ...JSON.parse(localStorage.getItem("captionLook") || "{}") };
 
@@ -329,8 +332,10 @@ function edDrawText(time, clip, now = clip.video.currentTime) {
     }
   }
   if (edCaptionLook.show) {
-    const caption = edCaptions.find((c) => c.clip === clip && now >= c.start && now < c.end);
-    edCaptionHeight = caption ? edDrawCaption(edPen, caption, now) : 0;
+    // A voiceover's captions count from the start of the recording, a clip's from the start of its file
+    const spot = (c) => (c.voice ? c.voice.from + time - edTimes(c.voice, total).start : now);
+    const caption = edCaptions.find((c) => (c.voice || c.clip === clip) && spot(c) >= c.start && spot(c) < c.end);
+    edCaptionHeight = caption ? edDrawCaption(edPen, caption, spot(caption)) : 0;
     edMarkCaption(caption);
   }
 }
@@ -370,7 +375,7 @@ function edXToTime(x) {
   return before;
 }
 
-// The bars under the strip: plum for titles, blue for pictures.
+// The bars under the strip: plum for titles, blue for pictures, green for voiceovers.
 // Two bars at the same moment go on separate rows, so they don't cover each other.
 const edLane = document.getElementById("ed-lane");
 function edRenderLane() {
@@ -378,13 +383,13 @@ function edRenderLane() {
   edLane.hidden = !edExtras.length || !edClips.length;
   if (edLane.hidden) return edLane.replaceChildren();
   const rows = []; // when each row is free again
-  edLane.replaceChildren(...edInLayers().reverse().sort((a, b) => a.start - b.start).map((extra) => {
+  edLane.replaceChildren(...[...edInLayers().reverse(), ...edVoices()].sort((a, b) => a.start - b.start).map((extra) => {
     const { start, end } = edTimes(extra, total);
     let row = rows.findIndex((free) => free <= start + 0.01);
     if (row === -1) row = rows.length;
     rows[row] = end;
-    const bar = make("div", "ed-bar-item" + (extra.picture ? " picture" : "") + (extra === edPicked ? " selected" : ""));
-    bar.append(make("span", "", extra.picture ? "Picture" : Object.values(extra.words).join(" ")));
+    const bar = make("div", "ed-bar-item" + (extra.voice ? " voice" : extra.picture ? " picture" : "") + (extra === edPicked ? " selected" : ""));
+    bar.append(make("span", "", extra.voice ? "Voiceover" : extra.picture ? "Picture" : Object.values(extra.words).join(" ")));
     bar.style.top = Math.min(row, 2) * 28 + "px"; // three rows at most, so your video doesn't shrink too much
     bar.style.left = edTimeToX(start) + "px";
     bar.style.width = edTimeToX(end) - edTimeToX(start) + "px";
@@ -402,6 +407,7 @@ function edDragBar(event, title, bar) {
   const part = event.target.className; // "left", "right", or something else for the middle
   const total = edTotal();
   const { start, end } = edTimes(title, total);
+  const { from } = title; // only voiceovers have this
   const grabbedAt = edXToTime(event.clientX - edLane.getBoundingClientRect().left);
   let moved = false;
   bar.setPointerCapture(event.pointerId);
@@ -410,8 +416,13 @@ function edDragBar(event, title, bar) {
     if (!moved) edRemember();
     moved = true;
     const shift = edXToTime(move.clientX - edLane.getBoundingClientRect().left) - grabbedAt;
-    if (part === "left") title.start = Math.min(Math.max(0, start + shift), end - 0.5);
-    else if (part === "right") title.end = Math.max(Math.min(total, end + shift), start + 0.5);
+    // A voiceover can't get longer than what you recorded
+    const earliest = title.voice ? Math.max(0, start - from) : 0;
+    const latest = title.voice ? Math.min(total, start + title.sound.duration - from) : total;
+    if (part === "left") {
+      title.start = Math.min(Math.max(earliest, start + shift), end - 0.5);
+      if (title.voice) title.from = from + title.start - start; // skip that much of the recording
+    } else if (part === "right") title.end = Math.max(Math.min(latest, end + shift), start + 0.5);
     else {
       const slide = Math.min(Math.max(shift, -start), total - end);
       title.start = start + slide;
@@ -425,6 +436,7 @@ function edDragBar(event, title, bar) {
   bar.addEventListener("pointermove", drag);
   bar.addEventListener("lostpointercapture", () => {
     bar.removeEventListener("pointermove", drag);
+    if (title.voice) edBuildCaptions(); // its captions move with it
     edPick(title);
   }, { once: true });
 }
@@ -471,7 +483,7 @@ function edAddTitle(style) {
 // Choose a title or picture to edit, or null when you're done
 function edPick(extra) {
   edPicked = extra;
-  if (extra) edShowPanel(extra.picture ? "pictures" : "titles");
+  if (extra) edShowPanel(edPanelFor(extra));
   edShowForms();
   edRenderLane();
   edDraw();
@@ -487,7 +499,8 @@ function edChange(change) {
 // Show the right boxes for whatever you picked
 function edShowForms() {
   edShowPictureForm();
-  const title = edPicked?.picture ? null : edPicked;
+  edShowVoiceForm();
+  const title = edPicked?.style ? edPicked : null;
   edStyleGrid.hidden = Boolean(title);
   edTitleForm.hidden = !title;
   if (!title) return;
@@ -617,29 +630,43 @@ edVideoBox.addEventListener("pointerdown", (event) => {
 // ---------- Captions ----------
 // We don't save captions as separate text. We build them from the words Whisper heard in each file.
 // So when you trim, cut or rearrange clips, the captions always follow along.
+// Voiceovers get captions the same way. While one is talking, its captions show instead of the clip's.
 
-let edCaptions = []; // [{ clip, start, end, words }]  times are seconds inside the file
+let edCaptions = []; // [{ clip or voice, start, end, words }]  times are seconds inside that file
 
 function edBuildCaptions() {
   edCaptions = [];
-  for (const clip of edClips) {
-    let open = null;
+  const total = edTotal();
+  const talks = edVoices().filter((voice) => voice.words?.length).map((voice) => ({ voice, ...edTimes(voice, total) })).sort((a, b) => a.start - b.start);
+  let open = null;
+  // Make captions from the words between two moments. "whose" is { clip } or { voice }.
+  const make = (words, from, until, whose, keep = () => true) => {
+    open = null;
     const add = (w) => {
       const text = (open ? open.words.map((x) => x.word).join(" ") + " " : "") + w.word;
       const before = open?.words.at(-1);
       // Start a new caption after a sentence, after a pause, or when it's getting long
       if (!open || text.length > 26 || /[.?!]$/.test(before.word) || w.start - before.end > 0.5) {
-        open = { clip, words: [], start: Math.max(clip.start, w.start - 0.05) };
+        open = { ...whose, words: [], start: Math.max(from, w.start - 0.05) };
         edCaptions.push(open);
       }
       open.words.push(w);
-      open.end = Math.min(clip.end, w.end + 0.4); // stay up a moment after the last word...
+      open.end = Math.min(until, w.end + 0.4); // stay up a moment after the last word...
     };
-    (clip.source.words || []).filter((w) => (w.start + w.end) / 2 >= clip.start && (w.start + w.end) / 2 < clip.end).forEach(add);
+    const middle = (w) => (w.start + w.end) / 2;
+    (words || []).filter((w) => middle(w) >= from && middle(w) < until && keep(middle(w))).forEach(add);
+  };
+  let before = 0;
+  for (const clip of edClips) {
+    const startsAt = before - clip.start;
+    const quiet = (moment) => !talks.some((talk) => startsAt + moment >= talk.start && startsAt + moment < talk.end);
+    if (clip.volume > 0) make(clip.source.words, clip.start, clip.end, { clip }, quiet); // no captions for words nobody can hear
+    before += edLength(clip);
   }
+  talks.forEach(({ voice, start, end }) => { if (voice.volume > 0) make(voice.words, voice.from, voice.from + end - start, { voice }); });
   edCaptions.forEach((caption, i) => { // ...but not once the next caption starts
     const next = edCaptions[i + 1];
-    if (next?.clip === caption.clip) caption.end = Math.min(caption.end, next.start);
+    if (next && next.clip === caption.clip && next.voice === caption.voice) caption.end = Math.min(caption.end, next.start);
   });
   edRenderCaptionList();
 }
@@ -650,7 +677,10 @@ let edListShows = ""; // what the list shows now, so we only rebuild it when som
 function edRenderCaptionList() {
   let before = 0;
   const starts = new Map(edClips.map((clip) => { const at = before; before += edLength(clip); return [clip, at]; }));
-  const rows = edCaptions.map((c) => ({ caption: c, at: starts.get(c.clip) + c.start - c.clip.start, text: c.words.map((w) => w.word).join(" ") }));
+  const total = edTotal();
+  const startOf = (c) => (c.voice ? edTimes(c.voice, total).start - c.voice.from : starts.get(c.clip) - c.clip.start) + c.start;
+  edCaptions.sort((a, b) => startOf(a) - startOf(b));
+  const rows = edCaptions.map((c) => ({ caption: c, at: startOf(c), text: c.words.map((w) => w.word).join(" ") }));
   const shows = JSON.stringify(rows.map((row) => [row.at, row.text]));
   if (shows === edListShows) return edCaptionList.querySelectorAll("input").forEach((input, i) => { input.caption = edCaptions[i]; });
   edListShows = shows;
@@ -661,9 +691,8 @@ function edRenderCaptionList() {
     input.value = row.text;
     input.caption = row.caption;
     input.addEventListener("focus", () => {
-      const { clip, start } = input.caption;
       edPause();
-      edGoTo(edClips.indexOf(clip), start - clip.start + 0.06);
+      edGoToTime(row.at + 0.06);
     });
     // The short wait lets the box you clicked next get picked first
     input.addEventListener("change", () => setTimeout(() => edFixCaption(input.caption, input.value)));
@@ -695,7 +724,7 @@ function edFixCaption(caption, text) {
     done += word.length;
     return { word, start: from, end: start + (done / letters) * length };
   });
-  const { source } = caption.clip;
+  const source = caption.voice || caption.clip.source;
   edRemember();
   const at = source.words.indexOf(old[0]);
   source.words = [...source.words.slice(0, at), ...fixed, ...source.words.slice(at + old.length)];
@@ -709,14 +738,17 @@ async function edWriteCaptions() {
   edListening = true;
   edShowCutInfo();
   try {
-    const sources = [...new Set(edClips.map((clip) => clip.source))];
+    const voices = edVoices().map((voice) => ({ voice, file: voice.file, words: voice.words }));
+    // No need to listen to clips you've turned all the way down
+    const sources = [...new Set(edClips.filter((clip) => clip.volume > 0).map((clip) => clip.source)), ...voices];
     for (const [i, source] of sources.entries()) {
       await edListen(source, (done) => say("Listening to what you say... " + Math.round(((i + done) / sources.length) * 100) + "%"));
     }
+    voices.forEach(({ voice, words }) => { voice.words = words; });
     edCaptionLook.show = true;
     edShowCaptionLook();
     edBuildCaptions();
-    say(edCaptions.length ? "Click a line to fix a word. Drag the captions on your video to move them." : "I couldn't hear anyone talking in these clips.");
+    say(edCaptions.length ? "Click a line to fix a word. Drag the captions on your video to move them." : "I couldn't hear anyone talking.");
   } catch (error) {
     say(edExplain(error));
   } finally {

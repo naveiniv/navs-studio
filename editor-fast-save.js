@@ -55,19 +55,24 @@ async function edClipSound(clip, sound) {
   return whole;
 }
 
-// Line up the sound of every clip, one after another
+// Line up the sound of every clip, one after another, then lay your voiceovers on top
 async function edMixSound(opened) {
   const mixer = new OfflineAudioContext(2, Math.ceil(edTotal() * ED_SOUND_RATE), ED_SOUND_RATE);
+  const play = (buffer, volume, ...when) => {
+    const player = new AudioBufferSourceNode(mixer, { buffer });
+    player.connect(new GainNode(mixer, { gain: volume })).connect(mixer.destination);
+    player.start(...when);
+  };
   let startsAt = 0;
   for (const clip of edClips) {
     const { sound } = opened.get(clip.source);
     const whole = sound && (await edClipSound(clip, sound));
-    if (whole) {
-      const player = new AudioBufferSourceNode(mixer, { buffer: whole });
-      player.connect(mixer.destination);
-      player.start(startsAt);
-    }
+    if (whole) play(whole, clip.volume, startsAt);
     startsAt += edLength(clip);
+  }
+  for (const voice of edVoices()) {
+    const { start, end } = edTimes(voice, edTotal());
+    play(voice.sound, voice.volume, start, voice.from, end - start);
   }
   return mixer.startRendering();
 }

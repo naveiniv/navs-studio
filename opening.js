@@ -1,6 +1,6 @@
 // ===================== Opening scene =====================
-// The flowers you see when you first arrive. It plays once per visit:
-// refreshing the page skips it, and opening your app in a new tab plays it again.
+// The flowers you see when you arrive. They play every time you open your app from a link,
+// and refreshing the page skips them (index.html decides that).
 // All the movement is in opening.css. This file only starts it and ends it.
 
 const opening = document.getElementById("opening");

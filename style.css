@@ -78,8 +78,8 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 .cover-4 { background: linear-gradient(170deg, #B97D7B, #575527); }
 
 /* ---------- Tools drawer ---------- */
-#drawer-shade { position: fixed; inset: 0; background: rgba(51, 50, 31, 0.25); }
-#drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--paper); border-radius: 24px 0 0 24px; padding: 32px; overflow-y: auto; box-shadow: -10px 0 40px rgba(51, 50, 31, 0.15); }
+#drawer-shade { position: fixed; inset: 0; background: rgba(51, 50, 31, 0.25); z-index: 30; }
+#drawer { position: fixed; z-index: 31; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--paper); border-radius: 24px 0 0 24px; padding: 32px; overflow-y: auto; box-shadow: -10px 0 40px rgba(51, 50, 31, 0.15); }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .drawer-head h2 { font-size: 36px; font-weight: 400; color: var(--sidebar); }
 #drawer-tabs { margin-bottom: 20px; }
